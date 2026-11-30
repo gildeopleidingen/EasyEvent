@@ -1,25 +1,3 @@
-<?php
-
-if (isset($_SESSION['gebruiker'])) {
-    $gebruiker = unserialize($_SESSION['gebruiker']);
-    $ouder_id = $gebruiker->getId();
-
-    if ($_SERVER['REQUEST_METHOD'] === 'POST') {
-        $voornaam = $_POST['voornaam'];
-        $achternaam = $_POST['achternaam'];
-        $geboortedatum = $_POST['geboortedatum'];
-        $email = $_POST['email'];
-
-        $stmt = \App\Conn::getPDO()->prepare(
-            "INSERT INTO gebruiker (voornaam, achternaam, geboortedatum, email, ouder_id)
-             VALUES (?, ?, ?, ?, ?)"
-        );
-        $stmt->execute([$voornaam, $achternaam, $geboortedatum, $email, $ouder_id]);
-        $success = 'Kind succesvol toegevoegd.';
-    }
-}
-?>
-
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -77,10 +55,6 @@ if (isset($_SESSION['gebruiker'])) {
                     <div class="form-floating mb-3">
                         <input type="date" id="geboortedatum" name="geboortedatum" class="form-control rounded-0" placeholder="Geboortedatum" required>
                         <label for="geboortedatum">Geboortedatum</label>
-                    </div>
-                    <div class="form-floating mb-3">
-                        <input type="email" id="email" name="email" class="form-control rounded-0" placeholder="Email" required>
-                        <label for="email">Email</label>
                     </div>
                     <button class="btn btn-primary w-100 login-btn mt-3" type="submit">Kind Toevoegen</button>
                 </form>
