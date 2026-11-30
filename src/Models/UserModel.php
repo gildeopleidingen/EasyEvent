@@ -73,7 +73,10 @@ class UserModel
     public function setPlaatsnaam($value) {$this->plaatsnaam = $value;}
     public function setProfielfoto($value) {$this->profielfoto = $value;}
     public function setIsGeverifieerd($value) {$this->is_geverifieerd = $value;}
-    public function setKledingmaat($value) {$this->kledingmaat = $value;}
+    public function setKledingmaat($value)
+    {
+     $this->kledingmaat = $value;
+    }
     public function setOuderId($value) {$this->ouder_ID = $value;}
     public function setRoles($value) {$this->roles = $value;}
     public function setWachtwoord($value){$this->wachtwoord = password_hash($value, PASSWORD_DEFAULT);}
@@ -198,9 +201,13 @@ class UserModel
         $mysql = Conn::getInstance();
         $db = $mysql->getPDO();
 
-        $sql = "SELECT g.id, g.voornaam, g.achternaam, g.email, g.telefoon, IF(g.geverifieerd = 1, 'Ja', 'Nee') AS Is_Geverifieerd, g.Kledingmaat AS maat, g.rol AS Rollen
-                FROM gebruiker g
-                ORDER BY g.achternaam, g.voornaam";
+    $sql = "SELECT g.id, g.voornaam, g.achternaam, g.email, g.telefoon,
+                IF(g.geverifieerd = 1, 'Ja', 'Nee') AS Is_Geverifieerd,
+                km.maat AS maat,
+                g.rol AS Rollen
+            FROM gebruiker g
+            LEFT JOIN kleding_maat km ON g.kleding_maat_id = km.id
+            ORDER BY g.achternaam, g.voornaam";
         $stmt = $db->prepare($sql);
 
         if (!$stmt->execute()) {
