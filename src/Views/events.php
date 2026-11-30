@@ -62,30 +62,12 @@ use App\Models\InschrijfModel;
                      placeholder="Search events..."
                      >
             
-            <?php
-            // generateEvents() geeft één regel per dag; toon ieder event maar één keer
-            // en onthoud al zijn datums (voor de kalender en het datumfilter).
-            $uniekeEvents = [];
-            $eventDatums = [];
-            foreach ($events ?? [] as $event) {
-                $id = $event->getEventID();
-                if (!isset($uniekeEvents[$id])) {
-                    $uniekeEvents[$id] = $event;
-                    $eventDatums[$id] = [];
-                }
-                $datum = substr($event->getEventTimes()[0]['date'] ?? '', 0, 10);
-                if ($datum !== '' && !in_array($datum, $eventDatums[$id], true)) {
-                    $eventDatums[$id][] = $datum;
-                }
-            }
-            $events = array_values($uniekeEvents);
-            ?>
 
             <?php if (!empty($events)): ?>
                 <div class="accordion" id="eventsAccordion">
                     <?php
                     foreach ($events as $index => $event):?>
-                        <?php $datums = $eventDatums[$event->getEventID()]; sort($datums); ?>
+                        <?php $datums = $event->getEventDates(); ?>
                         <div class="accordion-item ev-item"
                              data-sector-ids="<?= htmlspecialchars($event->getEventSectorAsString()) ?>"
                              data-event-date="<?= htmlspecialchars($datums[0] ?? '') ?>"
