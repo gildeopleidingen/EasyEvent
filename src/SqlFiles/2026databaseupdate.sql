@@ -24,9 +24,6 @@ CREATE TABLE kinderen(
   voornaam varchar(20),
   achternaam varchar(30),
   geboortedatum date,
-  postcode varchar(7),
-  Plaatsnaam varchar(40),
-  huisnummer int,
   ouder_id int
 );
 
