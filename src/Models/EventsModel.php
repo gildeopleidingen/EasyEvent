@@ -120,7 +120,7 @@ class EventsModel extends DBModel
                 $events[$id] = $event;
             }
             if ($row['eventDate'] !== null) {
-                $events[$id]->eventTimes[] = ['date' => $row['eventDate'], 'startTime' => $row['startTime'], 'endTime' => $row['endTime']];
+                $events[$id]->addEventTimeSlot($row['eventDate'], $row['startTime'], $row['endTime']);
             }
         }
     

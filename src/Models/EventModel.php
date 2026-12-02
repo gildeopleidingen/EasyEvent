@@ -87,13 +87,9 @@ class EventModel
     ///////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
     // Adders
     ///////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
-    public function addEventTime(EventTijdModel $eventTijd){
-        if (!empty($timeSlot) 
-            && isset($timeSlot['dates'], $timeSlot['BeginTijd'], $timeSlot['EindTijd']) 
-            && $timeSlot['dates'] !== '' && $timeSlot['BeginTijd'] !== '' && $timeSlot['EindTijd'] !== '') 
-            {
-            $this->eventTimes[] = $timeSlot;
-        }
+    /** Voegt één dag (datum + begin- en eindtijd) toe aan dit event. */
+    public function addEventTimeSlot(string $date, ?string $start, ?string $end): void {
+        $this->eventTimes[] = ['date' => $date, 'startTime' => $start, 'endTime' => $end];
     }
     
     ///////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
