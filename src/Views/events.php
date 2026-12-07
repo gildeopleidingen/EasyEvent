@@ -63,6 +63,11 @@ use App\Models\InschrijfModel;
                      >
             
 
+            <?php if (!empty($_SESSION['inschrijf_melding'])): ?>
+                <div class="alert alert-danger"><?= htmlspecialchars($_SESSION['inschrijf_melding']) ?></div>
+                <?php unset($_SESSION['inschrijf_melding']); ?>
+            <?php endif; ?>
+            <?php $inschrijfPopups = []; ?>
             <?php if (!empty($events)): ?>
                 <div class="accordion" id="eventsAccordion">
                     <?php
@@ -88,7 +93,19 @@ use App\Models\InschrijfModel;
                                 <div class="accordion-body d-flex flex-column">
                                     <p><?= htmlspecialchars($event->getEventInfo()) ?></p>
                                     <?php if ($event->getIngeschreven()): ?>
-                                        // TODO maak hier een POST FORM van.
+                                        <?php $mijnInschrijvingen = $inschrijfModel->getMijnInschrijvingen($gebruikerId, $event->getEventID()); ?>
+                                        <p class="mb-1 fw-semibold">Je bent ingeschreven<?= empty($mijnInschrijvingen) ? '.' : ' voor:' ?></p>
+                                        <ul class="mb-3">
+                                            <?php foreach ($mijnInschrijvingen as $mijn): ?>
+                                                <li>
+                                                    <?= htmlspecialchars($mijn['naam']) ?> (<?= date('d-m-Y', strtotime($mijn['datum'])) ?>) als <?= $mijn['status'] === null ? 'speler' : 'vrijwilliger' ?>
+                                                    <?php if ($mijn['status'] !== null): ?>
+                                                        – <?= ['in_afwachting' => 'in afwachting van goedkeuring', 'goedgekeurd' => 'goedgekeurd', 'afgekeurd' => 'afgekeurd'][$mijn['status']] ?? htmlspecialchars($mijn['status']) ?>
+                                                    <?php endif; ?>
+                                                </li>
+                                            <?php endforeach; ?>
+                                        </ul>
+                                        <?php // TODO maak hier een POST FORM van. ?>
                                         <a href="/uitschrijven?event_id=<?= htmlspecialchars($event->getEventID()) ?>" class="btn btn-danger ms-auto">
                                             Uitschrijven
                                         </a>
@@ -96,7 +113,8 @@ use App\Models\InschrijfModel;
                                         <?php $inschrijfModel = $inschrijfModel ?? new \App\Models\InschrijfModel(); ?>
                                         <?php $eventTijden = $inschrijfModel->getEventTijden($event->getEventID()); ?>
 
-                                        <form method="post" action="/inschrijven" class="d-flex w-100 align-items-center justify-content-between">
+                                        <?php $inschrijfPopups[] = $event; ?>
+                                        <form method="post" action="/inschrijven" id="inschrijf-form-<?= (int)$event->getEventID() ?>" class="d-flex w-100 align-items-center justify-content-between">
                                             <div class="d-flex gap-2 flex-wrap">
 
                                                 <?php foreach ($eventTijden as $tijd): ?>
@@ -113,7 +131,7 @@ use App\Models\InschrijfModel;
                                             </div>
                                             <div class="ms-3">
                                                 <input type="hidden" name="event_id" value="<?= htmlspecialchars($event->getEventID()) ?>">
-                                                <button type="submit" class="btn btn-primary">Inschrijven</button>
+                                                <button type="button" class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#inschrijfModal<?= (int)$event->getEventID() ?>">Inschrijven</button>
                                             </div>
                                         </form>
                                     <?php endif; ?>
@@ -155,8 +173,111 @@ use App\Models\InschrijfModel;
     </div>
 </div>
 
+<!-- Inschrijf-pop-up per evenement: per activiteit kiezen als Speler of Vrijwilliger -->
+<?php foreach ($inschrijfPopups as $event): ?>
+    <?php $formId = 'inschrijf-form-' . (int)$event->getEventID(); ?>
+    <div class="modal fade" id="inschrijfModal<?= (int)$event->getEventID() ?>" data-form="<?= $formId ?>" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title">Inschrijven: <?= htmlspecialchars($event->getEventName()) ?></h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Sluiten"></button>
+                </div>
+                <div class="modal-body">
+                    <?php
+                    // Activiteiten per dag, voor een tab per dag.
+                    $popupDagen = [];
+                    foreach ($inschrijfModel->getActiviteiten($event->getEventID()) as $aetId => $activiteit) {
+                        $popupDagen[(int)$activiteit['event_tijd_id']][$aetId] = $activiteit;
+                    }
+                    ?>
+                    <ul class="nav nav-tabs mb-2" role="tablist">
+                        <?php foreach ($popupDagen as $dagId => $activiteiten): ?>
+                            <li class="nav-item" role="presentation" data-dag-id="<?= (int)$dagId ?>">
+                                <button type="button" class="nav-link" data-bs-toggle="tab" role="tab"
+                                        data-bs-target="#dag-<?= (int)$event->getEventID() ?>-<?= (int)$dagId ?>">
+                                    <?= date('d-m-Y', strtotime(reset($activiteiten)['datum'])) ?>
+                                </button>
+                            </li>
+                        <?php endforeach; ?>
+                    </ul>
+                    <div class="tab-content">
+                        <?php foreach ($popupDagen as $dagId => $activiteiten): ?>
+                            <div class="tab-pane js-dag" id="dag-<?= (int)$event->getEventID() ?>-<?= (int)$dagId ?>" data-dag-id="<?= (int)$dagId ?>" role="tabpanel">
+                                <?php foreach ($activiteiten as $aetId => $activiteit): ?>
+                                    <div class="border-bottom py-2 js-activiteit">
+                                        <div class="d-flex justify-content-between align-items-center gap-2">
+                                            <div>
+                                                <?= htmlspecialchars($activiteit['naam']) ?>
+                                                <small class="text-muted"><?= substr($activiteit['begin_tijd'], 0, 5) ?>–<?= substr($activiteit['eind_tijd'], 0, 5) ?></small>
+                                            </div>
+                                            <select class="form-select form-select-sm w-auto" name="activiteiten[<?= (int)$aetId ?>][rol]" form="<?= $formId ?>">
+                                                <option value="">Niet</option>
+                                                <option value="speler">Speler</option>
+                                                <option value="vrijwilliger">Vrijwilliger</option>
+                                            </select>
+                                        </div>
+                                        <div class="mt-2 js-tijden" hidden>
+                                            Beschikbaar van
+                                            <input type="time" class="form-control form-control-sm d-inline-block w-auto" name="activiteiten[<?= (int)$aetId ?>][begin_tijd]" form="<?= $formId ?>" disabled>
+                                            tot
+                                            <input type="time" class="form-control form-control-sm d-inline-block w-auto" name="activiteiten[<?= (int)$aetId ?>][eind_tijd]" form="<?= $formId ?>" disabled>
+                                        </div>
+                                    </div>
+                                <?php endforeach; ?>
+                            </div>
+                        <?php endforeach; ?>
+                    </div>
+                    <div class="text-danger js-geen-dag" hidden>Vink eerst minstens één dag aan.</div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Annuleren</button>
+                    <button type="submit" class="btn btn-primary" form="<?= $formId ?>">Bevestigen</button>
+                </div>
+            </div>
+        </div>
+    </div>
+<?php endforeach; ?>
+
 <!-- JS -->
 <script src="/js/bootstrap.bundle.js"></script>
+<script>
+    document.querySelectorAll('.modal[data-form]').forEach((modal) => {
+        // Bij Vrijwilliger de beschikbaarheid tonen en verplicht maken.
+        modal.querySelectorAll('select').forEach((select) => select.addEventListener('change', () => {
+            const tijden = select.closest('.js-activiteit').querySelector('.js-tijden');
+            tijden.hidden = select.value !== 'vrijwilliger';
+            tijden.querySelectorAll('input').forEach((input) => {
+                input.disabled = tijden.hidden;
+                input.required = !tijden.hidden;
+            });
+        }));
+
+        // Bij openen alleen tabs van de aangevinkte dagen tonen, en de eerste daarvan openen.
+        modal.addEventListener('show.bs.modal', () => {
+            const form = document.getElementById(modal.dataset.form);
+            const dagen = Array.from(form.querySelectorAll('input[type="checkbox"]:checked')).map((check) => check.value);
+            modal.querySelectorAll('.nav-item[data-dag-id]').forEach((tab) => {
+                tab.hidden = !dagen.includes(tab.dataset.dagId);
+            });
+            // Keuzes op niet-aangevinkte dagen leegmaken, zodat ze niet worden verstuurd.
+            modal.querySelectorAll('.js-dag').forEach((dag) => {
+                if (!dagen.includes(dag.dataset.dagId)) {
+                    dag.querySelectorAll('select').forEach((select) => {
+                        select.value = '';
+                        select.dispatchEvent(new Event('change'));
+                    });
+                }
+            });
+            const eersteTab = modal.querySelector('.nav-item:not([hidden]) .nav-link');
+            if (eersteTab) {
+                bootstrap.Tab.getOrCreateInstance(eersteTab).show();
+            }
+            modal.querySelector('.js-geen-dag').hidden = dagen.length > 0;
+            modal.querySelector('button[type="submit"]').disabled = dagen.length === 0;
+        });
+    });
+</script>
 <script src="/js/script.js"></script>
 <script src="https://kit.fontawesome.com/a70ad4540c.js" crossorigin="anonymous"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js" crossorigin="anonymous"></script>
