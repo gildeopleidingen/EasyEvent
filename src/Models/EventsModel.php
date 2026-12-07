@@ -94,7 +94,8 @@ class EventsModel extends DBModel
                     GROUP BY event_id
                 ) sagg
                     ON sagg.event_id = e.id
-                WHERE e.removed = 0;
+                WHERE e.removed = 0
+                ORDER BY e.id, et.datum, et.begin_tijd;
                 ";
         $stmt = $db->prepare($sql);
 
@@ -102,20 +103,28 @@ class EventsModel extends DBModel
             die('Query failed: ' . implode(' ', $stmt->errorInfo()));
         }
     
+        // De query geeft één regel per dag. Groepeer per event, zodat een event
+        // met meerdere dagen één EventModel is met al zijn dagen in eventTimes.
         $events = [];
         while ($row = $stmt->fetch(PDO::FETCH_ASSOC)) {
-            $event = new EventModel();
-            $event->setEventID((int)$row['id']);
-            $event->setEventName($row['eventName']);
-            $event->setEventInfo($row['eventInfo']);
-            $event->setEventOrganizer((int)$row['organisator']);
-            $event->setHoofdEventID((int)$row['hoofdEventID']);
-            $event->setEventSector($row['SectorIDs']);
-            $event->setEventTimes([['date' => $row['eventDate'], 'startTime' => $row['startTime'], 'endTime' => $row['endTime']]]);
-            $events[] = $event;
+            $id = (int)$row['id'];
+            if (!isset($events[$id])) {
+                $event = new EventModel();
+                $event->setEventID($id);
+                $event->setEventName($row['eventName']);
+                $event->setEventInfo($row['eventInfo']);
+                $event->setEventOrganizer((int)$row['organisator']);
+                $event->setHoofdEventID((int)$row['hoofdEventID']);
+                $event->setEventSector($row['SectorIDs']);
+                $event->setEventTimes([]);
+                $events[$id] = $event;
+            }
+            if ($row['eventDate'] !== null) {
+                $events[$id]->addEventTimeSlot($row['eventDate'], $row['startTime'], $row['endTime']);
+            }
         }
     
-        return $events;
+        return array_values($events);
     }
 
     /**
