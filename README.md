@@ -81,7 +81,6 @@ sudo a2enmod rewrite
 ```
 
 # Maak een clone van Github
->>>>>>> c873dcc (commit)
 Eerst naar de www map in WSL navigeren.
 
 cd /var/www/
