@@ -23,7 +23,8 @@ class BeheerEventAanmakenController extends Controller {
         $eventId = (int)($_GET['eventId'] ?? 0);
         $this->render("beheer/event-aanmaken-stap-2", [
             'eventId' => $eventId,
-            'dagen' => EventTijdModel::getDagenByEventId($eventId)
+            'dagen' => EventTijdModel::getDagenByEventId($eventId),
+            'oudeInvoer' => ActivityModel::getActiviteitenPerDag($eventId)
         ]);
     }
 
@@ -169,6 +170,7 @@ class BeheerEventAanmakenController extends Controller {
                 }
 
                 $activiteiten[] = [
+                    'id' => $activiteit['id'] ?? null,
                     'event_tijd_id' => $eventTijdId,
                     'naam' => $naam,
                     'begin_tijd' => $begin,
@@ -194,12 +196,12 @@ class BeheerEventAanmakenController extends Controller {
     
     public function editEvent() {
         $eventID = $_GET['eventID'] ?? null;
-        
-        $EEModel = new EventEditModel;
 
-        $EEModel->event = $EEModel->getEventByID($eventID);
-
-        $this->render("beheer/event-aanmaken", (array)$EEModel);
+        $this->render("beheer/event-aanmaken", [
+            'event' => EventEditModel::getEventByID($eventID),
+            'sectoren' => EventEditModel::getSectoren($eventID),
+            'tijden' => EventEditModel::getTijden($eventID)
+        ]);
     }
 
     public function updateEvent() {
@@ -232,6 +234,10 @@ class BeheerEventAanmakenController extends Controller {
             ]);
             return;
         }
+
+        EventEditModel::updateSectoren($eventID, $_POST['sector'] ?? []);
+        EventEditModel::updateTijden($eventID, $_POST['Land'], $_POST['Plaats'], $_POST['Straatnaam'], $_POST['Huisnummer'], $_POST['Postcode'],
+            $_POST['tijdID'] ?? [], $_POST['datum'] ?? [], $_POST['begin-tijd'] ?? [], $_POST['eind-tijd'] ?? []);
 
         $this->redirect('/beheer/event-aanmaken-stap-2?eventId=' . (int)$eventID);
     }
