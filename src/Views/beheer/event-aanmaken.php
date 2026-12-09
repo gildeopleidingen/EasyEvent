@@ -66,7 +66,7 @@ if (isset($event)) {$bewerken = true;}
                 </div>
 
                 <div class="mb-3">
-                    <input type="text" id="checkbox_required" required hidden>
+                    <input type="text" id="checkbox_required" required hidden value="<?= !empty($sectoren) ? 'ok' : '' ?>">
                     <label class="form-label">Sector <span class="verplicht">*</span></label>
                     <div id="sector" class="form-check-group">
                         <?php foreach(SectorModel::getAllSectors() as $key => $sector): ?>
@@ -77,6 +77,7 @@ if (isset($event)) {$bewerken = true;}
                                     id="sector_<?= $sector->getID() ?>" 
                                     name="sector[]" 
                                     value="<?= $sector->getID() ?>" 
+                                    <?= in_array($sector->getID(), $sectoren ?? []) ? 'checked' : '' ?>
                                 >
                                 <label 
                                     class="form-check-label" 
@@ -94,65 +95,69 @@ if (isset($event)) {$bewerken = true;}
                     <div class="col-md-6">
                         <label for="eventCountry" class="form-label">Land <span class="verplicht">*</span></label>
                         <select class="form-control" id="eventCountry" name="Land" required>
-                            <option value="Netherland" selected>Nederland</option>
-                            <option value="Belgium">België</option>
-                            <option value="Germany">Duitsland</option>
-                            <option value="Luxembourg">Luxemburg</option>
+                            <option value="Netherland" <?= ($tijden[0]['land'] ?? '') == 'Netherland' ? 'selected' : '' ?>>Nederland</option>
+                            <option value="Belgium" <?= ($tijden[0]['land'] ?? '') == 'Belgium' ? 'selected' : '' ?>>België</option>
+                            <option value="Germany" <?= ($tijden[0]['land'] ?? '') == 'Germany' ? 'selected' : '' ?>>Duitsland</option>
+                            <option value="Luxembourg" <?= ($tijden[0]['land'] ?? '') == 'Luxembourg' ? 'selected' : '' ?>>Luxemburg</option>
                         </select>
                         <div class="invalid-feedback">Voer een locatie in.</div>
                     </div>
                     <div class="col-md-6">
                         <label for="eventPlacename" class="form-label">Plaatsnaam <span class="verplicht">*</span></label>
-                        <input type="text" class="form-control" id="eventPlacename" name="Plaats" placeholder="Amsterdam" required>
+                        <input type="text" class="form-control" id="eventPlacename" name="Plaats" placeholder="Amsterdam" value="<?= $tijden[0]['plaatsnaam'] ?? '' ?>" required>
                         <div class="invalid-feedback">Voer een locatie in.</div>
                     </div>
                 </div>
                 <div class="mb-3 row">
                     <div class="col-md-7">
                         <label for="eventStreetname" class="form-label">Straatnaam</label>
-                        <input type="text" class="form-control" id="eventStreetname" name="Straatnaam" placeholder="Kalverstraat">
+                        <input type="text" class="form-control" id="eventStreetname" name="Straatnaam" placeholder="Kalverstraat" value="<?= $tijden[0]['straatnaam'] ?? '' ?>">
                         <div class="invalid-feedback">Voer een locatie in.</div>
                     </div>
                     <div class="col-md-3">
                         <label for="Address" class="form-label">Postcode <span class="verplicht">*</span></label>
-                        <input type="text" class="form-control" id="eventAddress" name="Postcode" placeholder="1234 AB" required>
+                        <input type="text" class="form-control" id="eventAddress" name="Postcode" placeholder="1234 AB" value="<?= $tijden[0]['postcode'] ?? '' ?>" required>
                         <div class="invalid-feedback">Voer een geldig postcode in.</div>
                     </div>
                     <div class="col-md-2">
                         <label for="eventHomenumber" class="form-label">Huisnummer</label>
-                        <input type="text" class="form-control" id="eventHomenumber" name="Huisnummer" placeholder="1">
+                        <input type="text" class="form-control" id="eventHomenumber" name="Huisnummer" placeholder="1" value="<?= $tijden[0]['huisnummer'] ?? '' ?>">
                         <div class="invalid-feedback">Voer een locatie in.</div>
                     </div>
                 </div>
                 
                 <div class="mb-3 row" id="eventDatesContainer">
                     <div class="col-md-4">
+                        <input type="hidden" name="tijdID[]" value="<?= $tijden[0]['id'] ?? '' ?>">
                         <label for="eventDate" class="form-label">Datum <span class="verplicht">*</span></label>
                         <input 
   type="date" 
   class="form-control" 
   id="eventDate" 
   name="datum[]" 
+  value="<?= $tijden[0]['datum'] ?? '' ?>"
   required
 >
+<?php if (!$bewerken): ?>
 <script>
   const dateInput = document.getElementById('eventDate');
   const today = new Date().toISOString().split('T')[0];
   dateInput.min = today;
 </script>
+<?php endif; ?>
                         <div class="invalid-feedback">Selecteer een datum.</div>
                     </div>
 
 <div class="col-md-4">
     <label for="eventBeginTime" class="form-label">Begintijd <span class="verplicht">*</span></label>
-    <input type="time" class="form-control" id="eventBeginTime" name="begin-tijd[]" required>
+    <input type="time" class="form-control" id="eventBeginTime" name="begin-tijd[]" value="<?= substr($tijden[0]['begin_tijd'] ?? '', 0, 5) ?>" required>
     <div class="invalid-feedback">Voer een begintijd in.</div>
 </div>
 
 <div class="col-md-4 d-flex align-items-end">
     <div class="flex-grow-1">
         <label for="eventEndTime" class="form-label">Eindtijd <span class="verplicht">*</span></label>
-        <input type="time" class="form-control" id="eventEndTime" name="eind-tijd[]" required>
+        <input type="time" class="form-control" id="eventEndTime" name="eind-tijd[]" value="<?= substr($tijden[0]['eind_tijd'] ?? '', 0, 5) ?>" required>
         <div class="invalid-feedback">Eindtijd moet na begintijd zijn.</div>
     </div>
 </div>
@@ -176,6 +181,23 @@ function validateTimes() {
 beginTime.addEventListener('input', validateTimes);
 endTime.addEventListener('input', validateTimes);
 </script>
+                    <?php for ($i = 1; $i < count($tijden ?? []); $i++): ?>
+                    <div class="mb-3 row">
+                        <input type="hidden" name="tijdID[]" value="<?= $tijden[$i]['id'] ?>">
+                        <div class="col-md-4">
+                            <label class="form-label">Datum <span class="verplicht">*</span></label>
+                            <input type="date" class="form-control" name="datum[]" value="<?= $tijden[$i]['datum'] ?>" required>
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label">Begintijd <span class="verplicht">*</span></label>
+                            <input type="time" class="form-control" name="begin-tijd[]" value="<?= substr($tijden[$i]['begin_tijd'], 0, 5) ?>" required>
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label">Eindtijd <span class="verplicht">*</span></label>
+                            <input type="time" class="form-control" name="eind-tijd[]" value="<?= substr($tijden[$i]['eind_tijd'], 0, 5) ?>" required>
+                        </div>
+                    </div>
+                    <?php endfor; ?>
                 </div>
                 <button type="button" class="btn btn-primary mb-3" id="addDay">
                     <i class="bi bi-plus text-white"></i>
@@ -221,6 +243,7 @@ endTime.addEventListener('input', validateTimes);
             newDay.classList.add("mb-3", "row");
             newDay.innerHTML = `
                 <div class="col-md-4">
+                    <input type="hidden" name="tijdID[]" value="">
                     <label for="eventDate" class="form-label">Datum <span class="verplicht">*</span></label>
                     <input type="date" class="form-control" name="datum[]" required>
                     <div class="invalid-feedback">Selecteer een datum.</div>

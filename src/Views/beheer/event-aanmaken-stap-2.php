@@ -23,6 +23,7 @@ $activiteitRij = function ($eventTijdId, $index, array $waarden = []) {
     $w = fn($sleutel) => htmlspecialchars((string)($waarden[$sleutel] ?? ''), ENT_QUOTES);
     return <<<HTML
     <div class="activity-item js-activiteit-rij">
+        <input type="hidden" name="{$naam}[id]" value="{$w('id')}">
         <div class="row g-2 align-items-end">
             <div class="col-12 col-md-4">
                 <label for="$id-naam" class="form-label">Naam <span class="verplicht">*</span></label>

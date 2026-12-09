@@ -44,4 +44,43 @@ class EventEditModel extends DBModel
 
         return $sqlstmt->execute();
     }
+
+    public static function getSectoren($eventID) {
+        $db = Conn::getPDO();
+        $stmt = $db->prepare("SELECT sector_id FROM sector_event WHERE event_id = ?");
+        $stmt->execute([$eventID]);
+        return $stmt->fetchAll(PDO::FETCH_COLUMN);
+    }
+
+    public static function getTijden($eventID) {
+        $db = Conn::getPDO();
+        $stmt = $db->prepare("SELECT * FROM event_tijd WHERE event_id = ? ORDER BY datum");
+        $stmt->execute([$eventID]);
+        return $stmt->fetchAll(PDO::FETCH_ASSOC);
+    }
+
+    public static function updateSectoren($eventID, $sectoren) {
+        $db = Conn::getPDO();
+        $db->prepare("DELETE FROM sector_event WHERE event_id = ?")->execute([$eventID]);
+
+        $stmt = $db->prepare("INSERT INTO sector_event (event_id, sector_id) VALUES (?, ?)");
+        foreach ($sectoren as $sectorID) {
+            $stmt->execute([$eventID, $sectorID]);
+        }
+    }
+
+    public static function updateTijden($eventID, $land, $plaats, $straat, $huisnummer, $postcode, $ids, $datums, $beginTijden, $eindTijden) {
+        $db = Conn::getPDO();
+        $update = $db->prepare("UPDATE event_tijd SET land = ?, plaatsnaam = ?, straatnaam = ?, huisnummer = ?, postcode = ?, datum = ?, begin_tijd = ?, eind_tijd = ? WHERE id = ? AND event_id = ?");
+        $insert = $db->prepare("INSERT INTO event_tijd (land, plaatsnaam, straatnaam, huisnummer, postcode, datum, begin_tijd, eind_tijd, event_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)");
+
+        foreach ($datums as $i => $datum) {
+            $waardes = [$land, $plaats, $straat, $huisnummer, $postcode, $datum, $beginTijden[$i], $eindTijden[$i]];
+            if (!empty($ids[$i])) {
+                $update->execute([...$waardes, $ids[$i], $eventID]);
+            } else {
+                $insert->execute([...$waardes, $eventID]);
+            }
+        }
+    }
 }

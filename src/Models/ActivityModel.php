@@ -117,6 +117,14 @@ class ActivityModel extends DBModel
         $db->beginTransaction();
         try {
             foreach ($activiteiten as $activiteit) {
+                if (!empty($activiteit['id'])) {
+                    $db->prepare("UPDATE activiteit_event_tijd SET begin_tijd = ?, eind_tijd = ?, aantal_personen = ? WHERE id = ?")
+                        ->execute([$activiteit['begin_tijd'], $activiteit['eind_tijd'], $activiteit['aantal_personen'], $activiteit['id']]);
+                    $db->prepare("UPDATE activiteit SET naam = ? WHERE id = (SELECT activiteit_id FROM activiteit_event_tijd WHERE id = ?)")
+                        ->execute([$activiteit['naam'], $activiteit['id']]);
+                    continue;
+                }
+                
                 $stmtActivity->execute([':naam' => $activiteit['naam']]);
                 $stmtActivityTime->execute([
                     ':ActivityID' => (int)$db->lastInsertId(),
@@ -133,6 +141,24 @@ class ActivityModel extends DBModel
             error_log('Activiteiten opslaan mislukt: ' . $e->getMessage());
             return false;
         }
+    }
+
+    public static function getActiviteitenPerDag($eventId) {
+        $db = Conn::getPDO();
+        $stmt = $db->prepare("SELECT aet.id, aet.event_tijd_id, a.naam, aet.begin_tijd, aet.eind_tijd, aet.aantal_personen
+                              FROM activiteit_event_tijd aet
+                              JOIN activiteit a ON a.id = aet.activiteit_id
+                              JOIN event_tijd et ON et.id = aet.event_tijd_id
+                              WHERE et.event_id = ?");
+        $stmt->execute([$eventId]);
+
+        $perDag = [];
+        foreach ($stmt->fetchAll(PDO::FETCH_ASSOC) as $rij) {
+            $rij['begin_tijd'] = substr($rij['begin_tijd'], 0, 5);
+            $rij['eind_tijd'] = substr($rij['eind_tijd'], 0, 5);
+            $perDag[$rij['event_tijd_id']][] = $rij;
+        }
+        return $perDag;
     }
 
     public static function getActiviteitByID(int $activiteitId): array {
