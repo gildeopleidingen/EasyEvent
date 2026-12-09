@@ -38,3 +38,16 @@ span.verplicht {
     justify-content: center;
     font-size: 1.25rem;
 }
+
+/* Beheer event-overzicht: tabel in huisstijl */
+.event-tabel {
+    border-radius: var(--bs-border-radius);
+    overflow: hidden;
+}
+
+.event-tabel thead th {
+    --bs-table-bg: #0E3D56;
+    --bs-table-color: #fff;
+    background-color: #0E3D56;
+    color: #fff;
+}

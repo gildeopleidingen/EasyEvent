@@ -35,7 +35,7 @@ else {
     <link rel="stylesheet" href="/css/style.css">
     <link rel="stylesheet" href="/css/event-info.css">
     <link rel="stylesheet" href="/css/nav.css">
-    <link rel="stylesheet" href="/css/event-aanmaken.css">
+    <link rel="stylesheet" href="/css/event-aanmaken.css?v=<?= filemtime(__DIR__ . '/../../../css/event-aanmaken.css') ?>">
 
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
 </head>
@@ -43,40 +43,37 @@ else {
 <div class="container-fluid vh-100 d-flex flex-column">
     <?php require_once('./parts/nav.php'); ?>
     <div class="container my-4 pb-4">
-        <h1 class="text-center mb-4">Event overzicht</h1>
+        <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-4">
+            <h1 class="mb-0">Event overzicht</h1>
+            <a href="/beheer/event-aanmaken" class="btn btn-primary"><i class="bi bi-plus-lg text-white"></i> Nieuw event</a>
+        </div>
         <?php if (!empty($events)): ?>
-        <table class="table">
+        <div class="table-responsive event-tabel">
+        <table class="table align-middle mb-0">
             <thead>
             <tr>
                 <th scope="col">Titel</th>
-                <th scope="col">Activiteiten</th>
-                <th scope="col">Bewerk</th>
-                <?php if ($bevoegd): ?>
-                <th scope="col">Verwijder</th>
-                <?php endif; ?>
+                <th scope="col"></th>
             </tr>
             </thead>
             <tbody>
-            <?php foreach ($events as $index => $event): ?>
+            <?php foreach ($events as $event): ?>
             <tr>
-                <td>
-                    <p><?= htmlspecialchars($event->getEventName()) ?></p>
+                <td><?= htmlspecialchars($event->getEventName()) ?></td>
+                <td class="text-end text-nowrap">
+                    <a href="/beheer/event/activiteiten?eventID=<?= (int)$event->getEventID() ?>" class="me-3">Activiteiten</a>
+                    <a href="/beheer/event-bewerken?eventID=<?= (int)$event->getEventID() ?>" class="me-3">Bewerken</a>
+                    <?php if ($bevoegd): ?>
+                    <a href="/beheer/event/delete?eventID=<?= (int)$event->getEventID() ?>" class="btn btn-danger btn-sm" title="Verwijder event" onclick="return (confirm('Weet je zeker dat je dit evenement wilt verwijderen? Je kunt NIET meer terug!'));"><i class="bi bi-trash text-white"></i></a>
+                    <?php endif; ?>
                 </td>
-                <td>
-                    <a href="/beheer/event/activiteiten?eventID=<?=$event->getEventID() ?>">Toon Activiteiten</a>
-                </td>
-                <td>
-                    <a href="/beheer/event-bewerken?eventID=<?=$event->getEventID() ?>">Bewerk Event</a>
-                </td>
-                <?php if ($bevoegd): ?>
-                <td>
-                    <a href="/beheer/event/delete?eventID=<?= (int)$event->getEventID() ?>" onclick="return (confirm('Weet je zeker dat je dit evenement wilt verwijderen? Je kunt NIET meer terug!'));">Verwijder event</a>
-                </td>
-                <?php endif; ?>
             </tr>
             <?php endforeach; ?>
             </tbody>
         </table>
+        </div>
+        <?php else: ?>
+        <p class="text-center">Er zijn nog geen events.</p>
         <?php endif; ?>
     </div>
 </div>
