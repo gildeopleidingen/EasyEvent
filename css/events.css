@@ -130,3 +130,42 @@
 .calendar-day.has-events.active {
     background-color: #FF3D21;
 }
+
+/* Beschrijving van een evenement */
+.event-beschrijving {
+    background-color: rgba(14, 61, 86, 0.08);
+    border-radius: 10px;
+    padding: 10px 14px;
+}
+
+/* "Je bent ingeschreven voor": één vak per dag */
+.mijn-dag {
+    border: 1px solid #dee2e6;
+    border-radius: 10px;
+    overflow: hidden;
+}
+
+.mijn-dag-datum {
+    background-color: #0E3D56;
+    color: #fff;
+    font-weight: 600;
+    padding: 6px 12px;
+}
+
+.status-in_afwachting { background-color: #fe8d26; }
+.status-goedgekeurd { background-color: #198754; }
+.status-afgekeurd { background-color: #dc3545; }
+
+/* Dag-knoppen in de inschrijf-pop-up: kleur van de filterknoppen, maar kleiner */
+.dag-knoppen .btn.btn-primary {
+    padding: 4px 12px;
+    font-size: 0.8rem;
+    text-transform: none;
+}
+
+/* Gekozen dag: zelfde rood als het actieve filter op de evenementenpagina */
+.dag-knoppen .btn.btn-primary.active,
+.dag-knoppen .btn.btn-primary.active:hover {
+    background: #f0250a !important;
+    color: white;
+}
