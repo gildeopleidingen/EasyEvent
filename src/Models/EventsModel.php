@@ -23,7 +23,7 @@ class EventsModel extends DBModel
         return $this->events;
     }
 
-    public static function getMainEvents() {
+    public static function getMainEvents($organisatorID) {
         $mysql = Conn::getInstance();
         $db = $mysql->getPDO();
 
@@ -36,12 +36,12 @@ class EventsModel extends DBModel
                 FROM 
                     event 
                 LEFT OUTER JOIN `event_tijd` ON event.id=`event_tijd`.event_id
-                WHERE event.removed = 0
+                WHERE event.removed = 0 AND event.organisator_id = ?
                 GROUP BY event.id";
 
         $stmt = $db->prepare($sql);
 
-        if (!$stmt->execute()) {
+        if (!$stmt->execute([$organisatorID])) {
             die('Query failed: ' . implode(' ', $stmt->errorInfo()));
         }
 

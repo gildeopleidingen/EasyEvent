@@ -11,7 +11,7 @@ class EventsController extends Controller
 {
     public function adminIndex() {
         $eventModel = new EventsModel();
-        $events = $eventModel->getMainEvents();
+        $events = $eventModel->getMainEvents($_SESSION['GebruikersID']);
         $eventModel->setEvents($events);
         $this->render('beheer/event-overzicht', (array)$eventModel);
     }
