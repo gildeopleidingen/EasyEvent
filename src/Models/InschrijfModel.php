@@ -11,6 +11,7 @@ class InschrijfModel extends DBModel
             SELECT id, datum, begin_tijd, eind_tijd
             FROM event_tijd
             WHERE event_id = :event_id
+            ORDER BY datum
         ");
         $stmt->execute([':event_id' => $eventId]);
         return $stmt->fetchAll(\PDO::FETCH_ASSOC);
@@ -41,10 +42,8 @@ class InschrijfModel extends DBModel
             VALUES (:gebruiker_id, :event_tijd_id, :aet_id)
         ");
         $stmtVrijwilliger = $this->db->prepare("
-            INSERT INTO planning (activiteit_event_tijd_id, gebruiker_id, rol_id, begin_tijd, eind_tijd)
-            VALUES (:aet_id, :gebruiker_id,
-                    COALESCE((SELECT id FROM rol WHERE rol IN ('vrijwilliger', 'vrijwiliger') LIMIT 1), 3),
-                    :begin_tijd, :eind_tijd)
+            INSERT INTO planning (activiteit_event_tijd_id, gebruiker_id, begin_tijd, eind_tijd)
+            VALUES (:aet_id, :gebruiker_id, :begin_tijd, :eind_tijd)
         ");
 
         $this->db->beginTransaction();
@@ -150,14 +149,20 @@ class InschrijfModel extends DBModel
     public function getMijnInschrijvingen(int $gebruikerId, int $eventId): array
     {
         $stmt = $this->db->prepare("
-            SELECT a.naam, et.datum, aet.begin_tijd, NULL AS status
+            SELECT a.naam, et.datum, aet.begin_tijd, NULL AS status,
+                   (SELECT COUNT(*) FROM inschrijving x WHERE x.activiteit_event_tijd_id = aet.id)
+                 + (SELECT COUNT(*) FROM planning y WHERE y.activiteit_event_tijd_id = aet.id AND y.status <> 'afgekeurd') AS aantal_ingeschreven,
+                   aet.aantal_personen
             FROM inschrijving i
             INNER JOIN activiteit_event_tijd aet ON aet.id = i.activiteit_event_tijd_id
             INNER JOIN activiteit a ON a.id = aet.activiteit_id
             INNER JOIN event_tijd et ON et.id = aet.event_tijd_id
             WHERE i.gebruiker_id = :gebruiker_id AND et.event_id = :event_id
             UNION ALL
-            SELECT a.naam, et.datum, aet.begin_tijd, p.status
+            SELECT a.naam, et.datum, aet.begin_tijd, p.status,
+                   (SELECT COUNT(*) FROM inschrijving x WHERE x.activiteit_event_tijd_id = aet.id)
+                 + (SELECT COUNT(*) FROM planning y WHERE y.activiteit_event_tijd_id = aet.id AND y.status <> 'afgekeurd') AS aantal_ingeschreven,
+                   aet.aantal_personen
             FROM planning p
             INNER JOIN activiteit_event_tijd aet ON aet.id = p.activiteit_event_tijd_id
             INNER JOIN activiteit a ON a.id = aet.activiteit_id

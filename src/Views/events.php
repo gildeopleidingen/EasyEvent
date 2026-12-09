@@ -2,6 +2,14 @@
 use App\Models\SectorModel;
 use App\Models\InschrijfModel;
 
+// Datum uitgeschreven, bijv. "maandag 7 december 2026".
+$schrijfDatum = function (string $datum): string {
+    $tijd = strtotime($datum);
+    $dagen = ['zondag', 'maandag', 'dinsdag', 'woensdag', 'donderdag', 'vrijdag', 'zaterdag'];
+    $maanden = ['januari', 'februari', 'maart', 'april', 'mei', 'juni', 'juli', 'augustus', 'september', 'oktober', 'november', 'december'];
+    return $dagen[date('w', $tijd)] . ' ' . date('j', $tijd) . ' ' . $maanden[date('n', $tijd) - 1] . ' ' . date('Y', $tijd);
+};
+
 ?>
 
 <!DOCTYPE html>
@@ -91,20 +99,37 @@ use App\Models\InschrijfModel;
                                  class="accordion-collapse collapse"
                                  data-bs-parent="#eventsAccordion">
                                 <div class="accordion-body d-flex flex-column">
-                                    <p><?= htmlspecialchars($event->getEventInfo()) ?></p>
+                                    <p class="event-beschrijving"><?= htmlspecialchars($event->getEventInfo()) ?></p>
                                     <?php if ($event->getIngeschreven()): ?>
                                         <?php $mijnInschrijvingen = $inschrijfModel->getMijnInschrijvingen($gebruikerId, $event->getEventID()); ?>
                                         <p class="mb-1 fw-semibold">Je bent ingeschreven<?= empty($mijnInschrijvingen) ? '.' : ' voor:' ?></p>
-                                        <ul class="mb-3">
-                                            <?php foreach ($mijnInschrijvingen as $mijn): ?>
-                                                <li>
-                                                    <?= htmlspecialchars($mijn['naam']) ?> (<?= date('d-m-Y', strtotime($mijn['datum'])) ?>) als <?= $mijn['status'] === null ? 'speler' : 'vrijwilliger' ?>
-                                                    <?php if ($mijn['status'] !== null): ?>
-                                                        – <?= ['in_afwachting' => 'in afwachting van goedkeuring', 'goedgekeurd' => 'goedgekeurd', 'afgekeurd' => 'afgekeurd'][$mijn['status']] ?? htmlspecialchars($mijn['status']) ?>
-                                                    <?php endif; ?>
-                                                </li>
+                                        <?php
+                                        // Per dag groeperen: één vak per dag met de datum bovenaan.
+                                        $mijnPerDag = [];
+                                        foreach ($mijnInschrijvingen as $mijn) {
+                                            $mijnPerDag[$mijn['datum']][] = $mijn;
+                                        }
+                                        ?>
+                                        <div class="d-flex flex-column gap-2 mb-3">
+                                            <?php foreach ($mijnPerDag as $datum => $inschrijvingen): ?>
+                                                <div class="mijn-dag">
+                                                    <div class="mijn-dag-datum"><?= $schrijfDatum($datum) ?></div>
+                                                    <ul class="list-unstyled mb-0 p-2">
+                                                        <?php foreach ($inschrijvingen as $mijn): ?>
+                                                            <li class="d-flex flex-wrap align-items-center gap-1">
+                                                                <?= htmlspecialchars($mijn['naam']) ?> als <?= $mijn['status'] === null ? 'speler' : 'vrijwilliger' ?>
+                                                                <?php if ($mijn['status'] !== null): ?>
+                                                                    <span class="badge status-<?= htmlspecialchars($mijn['status']) ?>">
+                                                                        <?= ['in_afwachting' => 'in afwachting van goedkeuring', 'goedgekeurd' => 'goedgekeurd', 'afgekeurd' => 'afgekeurd'][$mijn['status']] ?? htmlspecialchars($mijn['status']) ?>
+                                                                    </span>
+                                                                <?php endif; ?>
+                                                                <small class="text-muted ms-auto"><?= (int)$mijn['aantal_ingeschreven'] ?>/<?= (int)$mijn['aantal_personen'] ?> ingeschreven</small>
+                                                            </li>
+                                                        <?php endforeach; ?>
+                                                    </ul>
+                                                </div>
                                             <?php endforeach; ?>
-                                        </ul>
+                                        </div>
                                         <?php // TODO maak hier een POST FORM van. ?>
                                         <a href="/uitschrijven?event_id=<?= htmlspecialchars($event->getEventID()) ?>" class="btn btn-danger ms-auto">
                                             Uitschrijven
@@ -115,7 +140,7 @@ use App\Models\InschrijfModel;
 
                                         <?php $inschrijfPopups[] = $event; ?>
                                         <form method="post" action="/inschrijven" id="inschrijf-form-<?= (int)$event->getEventID() ?>" class="d-flex w-100 align-items-center justify-content-between">
-                                            <div class="d-flex gap-2 flex-wrap">
+                                            <div class="d-flex flex-column">
 
                                                 <?php foreach ($eventTijden as $tijd): ?>
                                                     <div class="form-check">
@@ -124,7 +149,7 @@ use App\Models\InschrijfModel;
                                                                value="<?= $tijd['id'] ?>"
                                                                id="tijd-<?= htmlspecialchars($event->getEventID()) ?>-<?= htmlspecialchars($tijd['id']) ?>">
                                                         <label class="form-check-label" for="tijd-<?= htmlspecialchars($event->getEventID()) ?>-<?= htmlspecialchars($tijd['id']) ?>">
-                                                            <?= date('d-m-Y', strtotime($tijd['datum'])) ?>
+                                                            <?= $schrijfDatum($tijd['datum']) ?>
                                                         </label>
                                                     </div>
                                                 <?php endforeach; ?>
@@ -180,7 +205,7 @@ use App\Models\InschrijfModel;
         <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable">
             <div class="modal-content">
                 <div class="modal-header">
-                    <h5 class="modal-title">Inschrijven: <?= htmlspecialchars($event->getEventName()) ?></h5>
+                    <h5 class="modal-title"><?= htmlspecialchars($event->getEventName()) ?></h5>
                     <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Sluiten"></button>
                 </div>
                 <div class="modal-body">
@@ -191,12 +216,12 @@ use App\Models\InschrijfModel;
                         $popupDagen[(int)$activiteit['event_tijd_id']][$aetId] = $activiteit;
                     }
                     ?>
-                    <ul class="nav nav-tabs mb-2" role="tablist">
+                    <ul class="nav dag-knoppen flex-wrap gap-2 mb-3" role="tablist">
                         <?php foreach ($popupDagen as $dagId => $activiteiten): ?>
                             <li class="nav-item" role="presentation" data-dag-id="<?= (int)$dagId ?>">
-                                <button type="button" class="nav-link" data-bs-toggle="tab" role="tab"
+                                <button type="button" class="btn btn-primary btn-sm" data-bs-toggle="tab" role="tab"
                                         data-bs-target="#dag-<?= (int)$event->getEventID() ?>-<?= (int)$dagId ?>">
-                                    <?= date('d-m-Y', strtotime(reset($activiteiten)['datum'])) ?>
+                                    <?= $schrijfDatum(reset($activiteiten)['datum']) ?>
                                 </button>
                             </li>
                         <?php endforeach; ?>
@@ -269,7 +294,7 @@ use App\Models\InschrijfModel;
                     });
                 }
             });
-            const eersteTab = modal.querySelector('.nav-item:not([hidden]) .nav-link');
+            const eersteTab = modal.querySelector('.nav-item:not([hidden]) [data-bs-toggle="tab"]');
             if (eersteTab) {
                 bootstrap.Tab.getOrCreateInstance(eersteTab).show();
             }
