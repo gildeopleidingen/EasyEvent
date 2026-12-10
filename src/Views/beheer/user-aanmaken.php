@@ -82,7 +82,7 @@ error_reporting(E_ALL);
                     <label class="form-label">Rol <span class="verplicht">*</span></label>
                     <select class="form-select" id="rol" name="rol" required>
                         <option value="" selected disabled>Selecteer een rol</option>
-                        <?php foreach(RolModel::getAllRoles() as $key => $rol): ?>
+                        <?php foreach(RolModel::getAllRoles() as $key => $rol): if (!in_array($rol->getID(), [2, 3])) continue; ?>
                             <option value="<?= htmlspecialchars($rol->getName(), ENT_QUOTES, 'UTF-8') ?>">
                                 <?= htmlspecialchars($rol->getName()) ?>
                             </option>
@@ -163,7 +163,7 @@ error_reporting(E_ALL);
     </div>
 
     <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js" integrity="sha512-7eHRwcbYkK4d9g/6tD/mhkf++eoTHwpNM9woBxtPUBWm67zeAfFC+HrdoE2GanKeocly/VxeLvIqwvCdk7qScg==" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
-    <script src="/js/bootstrap.bundle.min.js"></script>
+    <script src="/js/bootstrap.bundle.js"></script>
     <script src="/js/form-validatie.js"></script>
     <script src="/js/image-preview.js"></script>
     <script src="/js/animaties.js"></script>
