@@ -197,6 +197,11 @@ class UserModel
         $this->organisations = $organisations;
     }
 
+    public function getOrganisations(): array
+    {
+        return $this->organisations ?? [];
+    }
+
     public static function getAllUsers() {
         $mysql = Conn::getInstance();
         $db = $mysql->getPDO();

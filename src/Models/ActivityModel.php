@@ -190,13 +190,14 @@ class ActivityModel extends DBModel
         $sql = "SELECT a.naam           as activiteitNaam,
                        a.id             as activiteitID,
                        aet.begin_tijd   as activiteitBeginTijd,
-                       aet.eind_tijd    as activiteitEindTijd
+                       aet.eind_tijd    as activiteitEindTijd,
+                       et.datum         as activiteitDatum
                 FROM `activiteit_event_tijd` aet
                 JOIN `event_tijd` et on et.id = aet.event_tijd_id
                 JOIN activiteit a on a.id = aet.activiteit_id
                 JOIN `event` e on e.id = et.event_id
                 WHERE e.id = :eventid
-                ORDER by a.naam
+                ORDER by et.datum, aet.begin_tijd
                 ";
 
         $stmt = $pdo->prepare($sql);

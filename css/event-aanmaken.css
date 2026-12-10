@@ -51,3 +51,28 @@ span.verplicht {
     background-color: #0E3D56;
     color: #fff;
 }
+
+/* Beheer activiteiten-overzicht: uitklap-pijltje voor de planning, zelfde pijltje als op /events */
+.planning-knop {
+    width: auto;
+    margin-left: auto;
+    padding: 0;
+    background: transparent !important;
+    box-shadow: none !important;
+}
+
+.planning-knop::after {
+    margin-left: 0;
+}
+
+.event-tabel .planning-cel {
+    background-color: rgba(14, 61, 86, 0.05);
+    padding: 12px 16px;
+}
+
+.event-tabel .planning-cel thead th {
+    --bs-table-bg: transparent;
+    --bs-table-color: inherit;
+    background-color: transparent;
+    color: inherit;
+}
