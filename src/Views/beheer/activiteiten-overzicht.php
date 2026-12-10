@@ -22,7 +22,7 @@ error_reporting(E_ALL);
     <link rel="stylesheet" href="/css/style.css">
     <link rel="stylesheet" href="/css/event-info.css">
     <link rel="stylesheet" href="/css/nav.css">
-    <link rel="stylesheet" href="/css/event-aanmaken.css">
+    <link rel="stylesheet" href="/css/event-aanmaken.css?v=<?= filemtime(__DIR__ . '/../../../css/event-aanmaken.css') ?>">
 
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
 </head>
@@ -30,40 +30,97 @@ error_reporting(E_ALL);
 <div class="container-fluid vh-100 d-flex flex-column">
     <?php require_once('./parts/nav.php'); ?>
     <div class="container my-4 pb-4">
-        <h1 class="text-center mb-4">Activiteiten 
+        <h1 class="mb-4">Activiteiten 
                 <?php if (!empty($eventid)): ?>
                     <?= EventEditModel::getEventByID($eventid)['naam'];
                 ?>
         </h1>
 
-            <table class="table">
+            <?php
+            $schrijfDatum = function (string $datum): string {
+                $tijd = strtotime($datum);
+                $dagen = ['zondag', 'maandag', 'dinsdag', 'woensdag', 'donderdag', 'vrijdag', 'zaterdag'];
+                $maanden = ['januari', 'februari', 'maart', 'april', 'mei', 'juni', 'juli', 'augustus', 'september', 'oktober', 'november', 'december'];
+                return $dagen[date('w', $tijd)] . ' ' . date('j', $tijd) . ' ' . $maanden[date('n', $tijd) - 1] . ' ' . date('Y', $tijd);
+            };
+            $vorigeDatum = null;
+            ?>
+                <?php foreach ($activiteiten as $index => $activiteit): ?>
+                    <?php if ($activiteit['activiteitDatum'] !== $vorigeDatum): ?>
+                        <?php if ($vorigeDatum !== null): ?>
+                </tbody>
+            </table>
+            </div>
+                        <?php endif; ?>
+                        <?php $vorigeDatum = $activiteit['activiteitDatum']; ?>
+            <div class="table-responsive event-tabel accordion mb-3">
+            <table class="table mb-0">
                 <thead>
                 <tr>
-                    <th scope="col">Activiteit</th>
-                    <th scope="col">Activiteit Start Tijd</th>
-                    <th scope="col">Activiteit Eind Tijd</th>
-                    <th class="col">Planning</th>
+                    <th scope="col" colspan="3"><?= $schrijfDatum($vorigeDatum) ?></th>
                 </tr>
                 </thead>
                 <tbody>
-                <?php foreach ($activiteiten as $activiteit): ?>
+                    <?php endif; ?>
                     <tr>
-                        <td>
+                        <td class="text-nowrap pe-5">
                             <?=htmlspecialchars($activiteit['activiteitNaam']) ?>
                         </td>
-                        <td>
-                            <?= htmlspecialchars($activiteit['activiteitBeginTijd']) ?>
+                        <td class="text-nowrap">
+                            <i class="bi bi-clock"></i>
+                            <?= htmlspecialchars(substr($activiteit['activiteitBeginTijd'], 0, 5)) ?> - <?= htmlspecialchars(substr($activiteit['activiteitEindTijd'], 0, 5)) ?>
                         </td>
-                        <td>
-                            <?= htmlspecialchars($activiteit['activiteitEindTijd']) ?>
+                        <td class="text-end w-100">
+                            <button class="accordion-button collapsed planning-knop" type="button"
+                                    data-bs-toggle="collapse" data-bs-target="#planning<?= $index ?>"
+                                    aria-expanded="false" aria-controls="planning<?= $index ?>"
+                                    aria-label="Toon planning"></button>
                         </td>
-                        <td>
-                            <a href="/beheer/event/planning?activiteitID=<?= $activiteit['activiteitID'] ?>">Toon Planning</a>
+                    </tr>
+                    <tr class="collapse" id="planning<?= $index ?>">
+                        <td colspan="3" class="planning-cel">
+                            <?php $planning = $planningen[$activiteit['activiteitID']] ?? []; ?>
+                            <?php if (empty($planning)): ?>
+                                <p class="mb-0 text-muted">Er is nog niemand ingepland.</p>
+                            <?php else: ?>
+                            <table class="table table-sm mb-0">
+                                <thead>
+                                <tr>
+                                    <th scope="col">Voornaam</th>
+                                    <th scope="col">Achternaam</th>
+                                    <th scope="col">Telefoon</th>
+                                    <th scope="col">Ingeplande Starttijd</th>
+                                    <th scope="col">Ingeplande Eindtijd</th>
+                                    <th scope="col">Vereniging</th>
+                                    <th scope="col">Betaald</th>
+                                    <th scope="col">Goedgekeurd</th>
+                                </tr>
+                                </thead>
+                                <tbody>
+                                <?php foreach ($planning as $plan): ?>
+                                    <?php $vereniging = $plan->getUser()->getOrganisations()[0] ?? null; ?>
+                                    <tr>
+                                        <td><?= htmlspecialchars($plan->getUser()->getVoornaam()) ?></td>
+                                        <td><?= htmlspecialchars($plan->getUser()->getAchternaam()) ?></td>
+                                        <td><?= htmlspecialchars($plan->getUser()->getTelefoon() ?? '-') ?></td>
+                                        <td><?= htmlspecialchars(substr($plan->getBeginTijd(), 0, 5)) ?></td>
+                                        <td><?= htmlspecialchars(substr($plan->getEindTijd(), 0, 5)) ?></td>
+                                        <td><?= htmlspecialchars($vereniging ?? '-') ?></td>
+                                        <td><?= $plan->getBetaalt() ? 'Ja' : 'Nee' ?></td>
+                                        <td><?= $plan->getIsGoedGekeurd() ? 'Ja' : 'Nee' ?></td>
+                                    </tr>
+                                <?php endforeach; ?>
+                                </tbody>
+                            </table>
+                            <?php endif; ?>
                         </td>
                     </tr>
                 <?php endforeach; ?>
+                <?php if ($vorigeDatum !== null): ?>
                 </tbody>
             </table>
+            </div>
+                <?php endif; ?>
         <?php endif; ?>
     </div>
 </div>
