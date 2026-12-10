@@ -19,6 +19,7 @@ error_reporting(E_ALL);
     <link rel="stylesheet" href="/css/bootstrap.min.css">
     <link rel="stylesheet" href="/css/style.css">
     <link rel="stylesheet" href="/css/nav.css">
+    <link rel="stylesheet" href="/css/event-aanmaken.css?v=<?= filemtime(__DIR__ . '/../../../css/event-aanmaken.css') ?>">
  
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
 </head>
@@ -41,7 +42,8 @@ error_reporting(E_ALL);
                 
                     $allUsers = $user->getAllUsers();
                 ?>
-                <table class="table">
+                <div class="table-responsive event-tabel">
+                <table class="table mb-0">
                     <thead>
                     <tr>
                         <th scope="col">Voornaam</th>
@@ -82,6 +84,7 @@ error_reporting(E_ALL);
                     <?php endforeach; ?>
                     </tbody>
                 </table>
+                </div>
             
             </form>
         </div>
