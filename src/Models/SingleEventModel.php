@@ -9,6 +9,7 @@ class SingleEventModel extends DBModel
 {
     public $message;
     public $gebruikerID;
+
     public $event;
     public $activities;
     public $organisations;
@@ -16,98 +17,94 @@ class SingleEventModel extends DBModel
 
     public function __construct()
     {
-        // De databaseverbinding wordt per query opgehaald via Conn.
     }
 
-    public function setMessage(string $message): void
+    public function setMessage(string $message)
     {
         $this->message = $message;
     }
 
-    public function setGebruikerId(int $gebruikerID): void
+    public function setGebruikerId(int $gebruikerID)
     {
         $this->gebruikerID = $gebruikerID;
     }
 
-    public function setEvent(EventModel $event): void
+    public function setEvent(EventModel $event)
     {
         $this->event = $event;
     }
 
-    public function setActivities(array $activities): void
+    public function setActivities(array $activities)
     {
         $this->activities = $activities;
     }
 
-    public function setOrganisations(array $organisations): void
+    public function setOrganisations(array $organisations)
     {
         $this->organisations = $organisations;
     }
 
-    public function setRoles(array $active_roles): void
+    public function setRoles(array $active_roles)
     {
         $this->active_roles = $active_roles;
     }
 
-    public static function getOrganisations(): array
+    public static function getOrganisations()
     {
-        $db = Conn::getInstance()->getPDO();
-        $stmt = $db->prepare('SELECT id, naam FROM vereniging ORDER BY naam');
-        $stmt->execute();
+        $mysql = Conn::getInstance();
+        $db = $mysql->getPDO();
+
+        $sql = "SELECT * FROM vereniging";
+        $stmt = $db->prepare($sql);
+
+        if (!$stmt->execute()) {
+            die('Query failed: ' . implode(' ', $stmt->errorInfo()));
+        }
 
         $organisations = [];
 
         while ($row = $stmt->fetch(PDO::FETCH_ASSOC)) {
-            $organisations[] = new OrganisationModel(
-                (int) $row['id'],
-                $row['naam']
-            );
+            $organisation = new OrganisationModel($row['id'], $row['naam']);
+            $organisations[] = $organisation;
         }
 
         return $organisations;
     }
 
-    /** Haalt alle activiteiten van een evenement op voor bezoekers. */
-    public static function getActivitiesByEventId(int $id): array
+    public static function getActivitiesByEventId(int $id)
     {
-        $db = Conn::getInstance()->getPDO();
+        $mysql = Conn::getInstance();
+        $db = $mysql->getPDO();
 
-        $sql = "SELECT
-                    aet.id AS aet_id,
-                    aet.event_tijd_id,
-                    aet.begin_tijd,
-                    aet.eind_tijd,
-                    a.id AS activiteit_id,
-                    a.naam,
-                    et.plaatsnaam AS locatie
-                FROM activiteit_event_tijd aet
-                INNER JOIN event_tijd et
-                    ON et.id = aet.event_tijd_id
-                INNER JOIN activiteit a
-                    ON a.id = aet.activiteit_id
-                WHERE et.event_id = :eventid
-                ORDER BY aet.begin_tijd ASC";
+        $sql = "SELECT aet.id AS activiteit_event_tijd_id,
+                       aet.event_tijd_id AS event_tijd_id,
+                       aet.begin_tijd AS begin_tijd,
+                       aet.eind_tijd AS eind_tijd,
+                       a.id AS activiteit_id,
+                       a.naam AS activiteit_naam
+                FROM activiteit_event_tijd AS aet
+                INNER JOIN event_tijd AS et ON aet.event_tijd_id = et.id
+                INNER JOIN activiteit AS a ON aet.activiteit_id = a.id
+                WHERE et.event_id = :eventid";
 
         $stmt = $db->prepare($sql);
-        $stmt->execute(['eventid' => $id]);
+
+        if (!$stmt->execute(['eventid' => $id])) {
+            throw new \RuntimeException('Activiteiten konden niet worden opgehaald.');
+        }
 
         $activities = [];
 
         while ($row = $stmt->fetch(PDO::FETCH_ASSOC)) {
             $activity = new ActivityModel(
-                (string) $row['naam'],
-                (string) $row['begin_tijd'],
-                (string) $row['eind_tijd']
+                $row['activiteit_naam'],
+                $row['begin_tijd'],
+                $row['eind_tijd']
             );
 
-            $activity->setActiviteitEventTijdId((int) $row['aet_id']);
+            $activity->setActiviteitEventTijdId((int) $row['activiteit_event_tijd_id']);
             $activity->setActiviteitId((int) $row['activiteit_id']);
             $activity->setEventTijdId((int) $row['event_tijd_id']);
-            $activity->setLocatie((string) ($row['locatie'] ?? ''));
-            $activity->setGebruikerID(null);
-            $activity->setOrganisationID(null);
-            $activity->setRolID(null);
-            $activity->setPlannedID(null);
 
             $activities[] = $activity;
         }
@@ -115,209 +112,191 @@ class SingleEventModel extends DBModel
         return $activities;
     }
 
-    /** Haalt de activiteiten op waarop deze gebruiker al is ingepland. */
-    public static function getPlanningByEventIdAndUserId(
-        int $id,
-        int $gebruiker_id
-    ): array {
-        $db = Conn::getInstance()->getPDO();
 
-        $sql = "SELECT
-                    aet.id AS aet_id,
-                    aet.event_tijd_id,
-                    aet.begin_tijd AS activiteit_begin_tijd,
-                    aet.eind_tijd AS activiteit_eind_tijd,
-                    a.id AS activiteit_id,
-                    a.naam,
-                    et.plaatsnaam AS locatie,
-                    p.id AS planning_id,
-                    p.gebruiker_id,
-                    p.vereniging_id,
-                    COALESCE(p.begin_tijd, aet.begin_tijd) AS planning_begin_tijd,
-                    COALESCE(p.eind_tijd, aet.eind_tijd) AS planning_eind_tijd
-                FROM planning p
-                INNER JOIN activiteit_event_tijd aet
-                    ON aet.id = p.activiteit_event_tijd_id
-                INNER JOIN event_tijd et
-                    ON et.id = aet.event_tijd_id
-                INNER JOIN activiteit a
-                    ON a.id = aet.activiteit_id
-                WHERE et.event_id = :eventid
-                  AND p.gebruiker_id = :userid
-                ORDER BY aet.begin_tijd ASC";
+public static function getPlanningByEventIdAndUserId(int $id, int $gebruiker_id)
+{
+    $mysql = Conn::getInstance();
+    $db = $mysql->getPDO();
 
-        $stmt = $db->prepare($sql);
-        $stmt->execute([
-            'eventid' => $id,
-            'userid' => $gebruiker_id
-        ]);
+    $sql = "SELECT
+                aet.id AS aet_id,
+                aet.event_tijd_id AS et_id,
+                p.begin_tijd AS begin_tijd,
+                p.eind_tijd AS eind_tijd,
+                a.id AS Activiteit_ID,
+                a.naam AS naam,
+                p.id AS Planning_ID,
+                p.gebruiker_id,
+                p.vereniging_id
+            FROM activiteit_event_tijd AS aet
+            INNER JOIN event_tijd AS et
+                ON aet.event_tijd_id = et.id
+            INNER JOIN activiteit AS a
+                ON aet.activiteit_id = a.id
+            INNER JOIN planning AS p
+                ON aet.id = p.activiteit_event_tijd_id
+            WHERE et.event_id = :eventid
+            AND p.gebruiker_id = :userid";
 
-        $activities = [];
+    $stmt = $db->prepare($sql);
+    $stmt->execute([
+        'eventid' => $id,
+        'userid' => $gebruiker_id
+    ]);
 
-        while ($row = $stmt->fetch(PDO::FETCH_ASSOC)) {
-            $activity = new ActivityModel(
-                (string) $row['naam'],
-                (string) $row['planning_begin_tijd'],
-                (string) $row['planning_eind_tijd']
-            );
+    $activities = [];
 
-            $activity->setActiviteitEventTijdId((int) $row['aet_id']);
-            $activity->setActiviteitId((int) $row['activiteit_id']);
-            $activity->setEventTijdId((int) $row['event_tijd_id']);
-            $activity->setLocatie((string) ($row['locatie'] ?? ''));
-            $activity->setGebruikerID((int) $row['gebruiker_id']);
-            $activity->setOrganisationID(
-                $row['vereniging_id'] !== null
-                    ? (int) $row['vereniging_id']
-                    : null
-            );
-            $activity->setRolID(null);
-            $activity->setPlannedID((int) $row['planning_id']);
+    while ($row = $stmt->fetch(PDO::FETCH_ASSOC)) {
+        $activity = new ActivityModel();
+        $activity->setActiviteitEventTijdId($row['aet_id']);
+        $activity->setActiviteitId($row['Activiteit_ID']);
+        $activity->setEventTijdId($row['et_id']);
+        $activity->setNaam($row['naam']);
+        $activity->setBeginTijd($row['begin_tijd']);
+        $activity->setEindTijd($row['eind_tijd']);
+        $activity->setGebruikerID($row['gebruiker_id']);
+        $activity->setOrganisationID($row['vereniging_id']);
+        $activity->setRolID(null);
+        $activity->setPlannedID($row['Planning_ID']);
 
-            $activities[] = $activity;
-        }
-
-        return $activities;
+        $activities[] = $activity;
     }
 
-    /** Toont alle activiteiten en markeert welke al door de gebruiker zijn gekozen. */
-    public static function getActivitiesByEventIdAndUserId(
-        int $id,
-        int $gebruiker_id
-    ): array {
-        $db = Conn::getInstance()->getPDO();
+    return $activities;
+}
 
-        $sql = "SELECT
-                    aet.id AS aet_id,
-                    aet.event_tijd_id,
-                    aet.begin_tijd AS activiteit_begin_tijd,
-                    aet.eind_tijd AS activiteit_eind_tijd,
-                    a.id AS activiteit_id,
-                    a.naam,
-                    et.plaatsnaam AS locatie,
-                    p.id AS planning_id,
-                    p.gebruiker_id,
-                    p.vereniging_id,
-                    COALESCE(p.begin_tijd, aet.begin_tijd) AS planning_begin_tijd,
-                    COALESCE(p.eind_tijd, aet.eind_tijd) AS planning_eind_tijd
-                FROM activiteit_event_tijd aet
-                INNER JOIN event_tijd et
-                    ON et.id = aet.event_tijd_id
-                INNER JOIN activiteit a
-                    ON a.id = aet.activiteit_id
-                LEFT JOIN planning p
-                    ON p.activiteit_event_tijd_id = aet.id
-                   AND p.gebruiker_id = :userid
-                WHERE et.event_id = :eventid
-                ORDER BY aet.begin_tijd ASC";
 
-        $stmt = $db->prepare($sql);
-        $stmt->execute([
-            'eventid' => $id,
-            'userid' => $gebruiker_id
-        ]);
 
-        $activities = [];
+public static function getActivitiesByEventIdAndUserId(int $id, int $gebruiker_id)
+{
+    $mysql = Conn::getInstance();
+    $db = $mysql->getPDO();
 
-        while ($row = $stmt->fetch(PDO::FETCH_ASSOC)) {
-            $activity = new ActivityModel(
-                (string) $row['naam'],
-                (string) $row['planning_begin_tijd'],
-                (string) $row['planning_eind_tijd']
-            );
+    $sql = "SELECT
+                aet.id AS activiteit_event_tijd_id,
+                aet.event_tijd_id,
+                aet.activiteit_id,
+                aet.begin_tijd AS activiteit_begin_tijd,
+                aet.eind_tijd AS activiteit_eind_tijd,
+                a.naam,
+                p.activiteit_event_tijd_id AS planning_id,
+                p.gebruiker_id,
+                p.vereniging_id,
+                p.begin_tijd AS planning_begin_tijd,
+                p.eind_tijd AS planning_eind_tijd
+            FROM activiteit_event_tijd AS aet
+            INNER JOIN event_tijd AS et
+                ON aet.event_tijd_id = et.id
+            INNER JOIN activiteit AS a
+                ON aet.activiteit_id = a.id
+            LEFT JOIN planning AS p
+                ON p.activiteit_event_tijd_id = aet.id
+                AND p.gebruiker_id = :userid
+            WHERE et.event_id = :eventid";
 
-            $activity->minTijd = (string) $row['activiteit_begin_tijd'];
-            $activity->maxTijd = (string) $row['activiteit_eind_tijd'];
+    $stmt = $db->prepare($sql);
+    $stmt->execute([
+        'eventid' => $id,
+        'userid' => $gebruiker_id
+    ]);
 
-            $activity->setActiviteitEventTijdId((int) $row['aet_id']);
-            $activity->setActiviteitId((int) $row['activiteit_id']);
-            $activity->setEventTijdId((int) $row['event_tijd_id']);
-            $activity->setLocatie((string) ($row['locatie'] ?? ''));
+    $activities = [];
 
-            $activity->setGebruikerID(
-                $row['gebruiker_id'] !== null
-                    ? (int) $row['gebruiker_id']
-                    : null
-            );
+    while ($row = $stmt->fetch(PDO::FETCH_ASSOC)) {
+        $beginTijd = $row['planning_begin_tijd'] ?? $row['activiteit_begin_tijd'];
+        $eindTijd = $row['planning_eind_tijd'] ?? $row['activiteit_eind_tijd'];
 
-            $activity->setOrganisationID(
-                $row['vereniging_id'] !== null
-                    ? (int) $row['vereniging_id']
-                    : null
-            );
-
-            $activity->setRolID(null);
-
-            $activity->setPlannedID(
-                $row['planning_id'] !== null
-                    ? (int) $row['planning_id']
-                    : null
-            );
-
-            $activities[] = $activity;
-        }
-
-        return $activities;
-    }
-
-    /** Haalt één evenement op met de bijbehorende eerste datum/tijd. */
-    public static function getEventById(int $id): ?EventModel
-    {
-        $db = Conn::getInstance()->getPDO();
-
-        $sql = "SELECT
-                    e.id,
-                    e.naam,
-                    e.beschrijving,
-                    e.hoofd_event,
-                    e.organisator_id,
-                    et.datum,
-                    et.begin_tijd,
-                    et.eind_tijd,
-                    et.land,
-                    et.plaatsnaam,
-                    et.straatnaam,
-                    et.huisnummer,
-                    et.postcode
-                FROM `event` e
-                LEFT JOIN event_tijd et
-                    ON et.event_id = e.id
-                WHERE e.id = :eventid
-                  AND e.removed = 0
-                ORDER BY et.datum ASC, et.begin_tijd ASC
-                LIMIT 1";
-
-        $stmt = $db->prepare($sql);
-        $stmt->execute(['eventid' => $id]);
-
-        $row = $stmt->fetch(PDO::FETCH_ASSOC);
-
-        if (!$row) {
-            return null;
-        }
-
-        $event = new EventModel();
-
-        $event->setEventID((string) $row['id']);
-        $event->setEventName((string) $row['naam']);
-        $event->setEventInfo((string) ($row['beschrijving'] ?? ''));
-        $event->setEventOrganizer((int) ($row['organisator_id'] ?? 0));
-        $event->setEventSector(null);
-
-        $event->setEventTimes(
-            $row['datum'] !== null
-                ? [[
-                    'date' => $row['datum'],
-                    'startTime' => $row['begin_tijd'],
-                    'endTime' => $row['eind_tijd']
-                ]]
-                : []
+        $activity = new ActivityModel(
+            $row['naam'],
+            $beginTijd,
+            $eindTijd
         );
 
-        $event->hoofdEventID = $row['hoofd_event'] !== null
-            ? (int) $row['hoofd_event']
-            : null;
+        $activity->setActiviteitEventTijdId((int) $row['activiteit_event_tijd_id']);
+        $activity->setActiviteitId((int) $row['activiteit_id']);
+        $activity->setEventTijdId((int) $row['event_tijd_id']);
+        $activity->setGebruikerID(
+            $row['gebruiker_id'] !== null ? (int) $row['gebruiker_id'] : null
+        );
+        $activity->setOrganisationID(
+            $row['vereniging_id'] !== null ? (int) $row['vereniging_id'] : null
+        );
+        $activity->setRolID(null);
+        $activity->setPlannedID(
+            $row['planning_id'] !== null ? (int) $row['planning_id'] : null
+        );
 
-        return $event;
+        $activities[] = $activity;
     }
+
+    return $activities;
+}
+
+
+    
+public static function getEventById(int $id)
+{
+    $mysql = Conn::getInstance();
+    $db = $mysql->getPDO();
+
+    $sql = "SELECT
+                e.id AS eventID,
+                e.naam AS eventName,
+                e.beschrijving AS eventInfo,
+                e.hoofd_event AS hoofdEventID,
+                e.organisator_id AS organisator,
+                et.datum AS eventDate,
+                et.begin_tijd AS startTime,
+                et.eind_tijd AS endTime,
+                et.land AS Land,
+                et.plaatsnaam AS Plaats,
+                et.straatnaam AS Straatnaam,
+                et.huisnummer AS Huisnummer,
+                et.postcode AS Postcode
+            FROM `event` AS e
+            LEFT JOIN event_tijd AS et ON e.id = et.event_id
+            WHERE e.id = :eventid
+            LIMIT 1";
+
+    $stmt = $db->prepare($sql);
+
+    if (!$stmt->execute(['eventid' => $id])) {
+        throw new \RuntimeException('Event kon niet worden opgehaald.');
+    }
+
+    $row = $stmt->fetch(PDO::FETCH_ASSOC);
+
+    if (!$row) {
+        return null;
+    }
+
+    $eventTimes = [];
+
+    if ($row['eventDate'] !== null) {
+        $eventTimes[] = [
+            'date' => $row['eventDate'],
+            'startTime' => $row['startTime'],
+            'endTime' => $row['endTime']
+        ];
+    }
+
+    $event = new EventModel(
+        (int) ($row['organisator'] ?? 0),
+        $row['eventName'] ?? '',
+        $row['eventInfo'] ?? '',
+        $row['Land'] ?? '',
+        $row['Plaats'] ?? '',
+        $row['Straatnaam'] ?? '',
+        $row['Huisnummer'] ?? '',
+        $row['Postcode'] ?? '',
+        [],
+        $eventTimes
+    );
+
+    $event->eventID = (int) $row['eventID'];
+    $event->hoofdEventID = $row['hoofdEventID'];
+
+    return $event;
+}
+
 }
