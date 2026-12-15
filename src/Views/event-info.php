@@ -46,7 +46,7 @@ $active_roles  = $active_roles  ?? [];
                 <h1 class="text-uppercase underline mb-4"><?= htmlspecialchars($event->getEventName()) ?></h1>
             </div>
             
-            <div class="position-absolute text-white top-50 end-0 translate-middle-y text-dark rounded-3 shadow p-4 me-4" style="width: 300px; min-height: ; background-color: rgba(254, 141, 38, 0.5);">
+            <div class="position-absolute text-white top-50 end-0 translate-middle-y text-dark rounded-3 shadow p-4 me-4" style="width: 300px; background-color: rgba(254, 141, 38, 0.5);">
                 <h5 class="fw-bold">
                     <?php
                     $eventTime = $event->getEventTime()[0] ?? [];
