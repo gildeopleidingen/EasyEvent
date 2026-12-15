@@ -25,31 +25,19 @@ $databaseUnavailable = $databaseUnavailable ?? false;
 
 <main class="container volunteer-page py-4">
 
-    <section class="volunteer-hero mb-4">
-
-        <span class="volunteer-eyebrow">
-            Doe mee
-        </span>
-
-        <p>
-            Bekijk welke activiteiten nog hulp kunnen gebruiken en kies een moment dat bij je past.
-        </p>
-
-        <a href="#open-activiteiten" class="btn btn-primary">
-            Bekijk open activiteiten
-            <i class="bi bi-arrow-down" aria-hidden="true"></i>
-        </a>
-
-    </section>
-
     <section id="open-activiteiten" aria-labelledby="activities-heading">
 
-        <div class="volunteer-section-heading">
+        <h1 id="activities-heading" class="volunteer-title">
+            Open activiteiten
+        </h1>
 
-            <div>
-                <h2 id="activities-heading">
-                    Open activiteiten
-                </h2>
+        <!-- Filterknoppen + teller (zelfde knoppen als de evenementenpagina) -->
+        <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
+
+            <div class="nav-buttons d-flex flex-wrap row-gap-2 mb-0" role="group" aria-label="Filter activiteiten">
+                <button type="button" class="btn btn-primary active" data-filter="open" aria-pressed="true">Open activiteiten</button>
+                <button type="button" class="btn btn-primary" data-filter="ingeschreven" aria-pressed="false">Ingeschreven</button>
+                <button type="button" class="btn btn-primary" data-filter="afwachting" aria-pressed="false">In afwachting</button>
             </div>
 
             <span class="volunteer-count">
@@ -58,6 +46,14 @@ $databaseUnavailable = $databaseUnavailable ?? false;
             </span>
 
         </div>
+
+        <!-- Zoekbalk (zelfde als de evenementenpagina) -->
+        <label for="volunteer-search-input" class="visually-hidden">Zoek op event of activiteit</label>
+        <input type="text"
+               id="volunteer-search-input"
+               class="form-control rounded-2 mb-3"
+               placeholder="Zoek op event of activiteit"
+               autocomplete="off">
 
         <?php if (isset($_GET['ingeschreven'])): ?>
 
