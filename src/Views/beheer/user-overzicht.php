@@ -27,7 +27,7 @@ error_reporting(E_ALL);
 <div class="container-fluid vh-100 d-flex flex-column">
         <?php require_once('./parts/nav.php'); ?>
         <div class="container my-4 pb-4">
-            <h1 class="text-center mb-4">Gebruikers overzicht</h1>
+            <h1 class="mb-4">Gebruikers overzicht</h1>
             <input type="search"
                    id="search-input-top"
                    data-search-target="users"

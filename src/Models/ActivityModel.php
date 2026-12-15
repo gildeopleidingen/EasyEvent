@@ -191,7 +191,10 @@ class ActivityModel extends DBModel
                        a.id             as activiteitID,
                        aet.begin_tijd   as activiteitBeginTijd,
                        aet.eind_tijd    as activiteitEindTijd,
-                       et.datum         as activiteitDatum
+                       et.datum         as activiteitDatum,
+                       aet.aantal_personen as activiteitAantalPersonen,
+                       (SELECT COUNT(*) FROM planning p WHERE p.activiteit_event_tijd_id = aet.id AND p.status = 'goedgekeurd')   as aantalGoedgekeurd,
+                       (SELECT COUNT(*) FROM planning p WHERE p.activiteit_event_tijd_id = aet.id AND p.status = 'in_afwachting') as aantalAfwachting
                 FROM `activiteit_event_tijd` aet
                 JOIN `event_tijd` et on et.id = aet.event_tijd_id
                 JOIN activiteit a on a.id = aet.activiteit_id

@@ -71,10 +71,15 @@ error_reporting(E_ALL);
                             <?= htmlspecialchars(substr($activiteit['activiteitBeginTijd'], 0, 5)) ?> - <?= htmlspecialchars(substr($activiteit['activiteitEindTijd'], 0, 5)) ?>
                         </td>
                         <td class="text-end w-100">
+                            <div class="d-flex align-items-center justify-content-end gap-4">
+                            <?php if ($activiteit['aantalAfwachting'] > 0): ?>
+                                <span class="badge rounded-pill afwachting-badge me-4"><?= (int) $activiteit['aantalAfwachting'] ?> in afwachting</span>
+                            <?php endif; ?>
+                            <span class="fw-semibold text-nowrap"><?= (int) $activiteit['aantalGoedgekeurd'] ?>/<?= (int) $activiteit['activiteitAantalPersonen'] ?></span>
+                            <?php // TODO: uitklappen staat nog uit. Aanzetten: data-bs-toggle="collapse" en data-bs-target="#planning{index}" op deze knop. ?>
                             <button class="accordion-button collapsed planning-knop" type="button"
-                                    data-bs-toggle="collapse" data-bs-target="#planning<?= $index ?>"
-                                    aria-expanded="false" aria-controls="planning<?= $index ?>"
                                     aria-label="Toon planning"></button>
+                            </div>
                         </td>
                     </tr>
                     <tr class="collapse" id="planning<?= $index ?>">
