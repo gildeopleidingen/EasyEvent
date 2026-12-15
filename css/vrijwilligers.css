@@ -2,38 +2,32 @@
     max-width: 1080px;
 }
 
-.volunteer-hero {
-    padding: clamp(2rem, 6vw, 4.5rem);
-    border-radius: 1.25rem;
-    background: linear-gradient(120deg, #123048 0%, #1d5261 62%, #278073 100%);
-    color: #fff;
-}
+/* ---------- Titel, filters en zoekbalk ---------- */
 
-.volunteer-eyebrow {
-    display: inline-block;
-    margin-bottom: .5rem;
-    color: #f4a15c;
-    font-size: .82rem;
+.volunteer-title {
+    margin: 1.5rem 0 1.6rem;
+    color: #0e3d56;
+    font-size: clamp(2rem, 5vw, 3rem);
     font-weight: 700;
-    letter-spacing: .08em;
-    text-transform: uppercase;
 }
 
-.volunteer-hero h1 {
-    max-width: 660px;
-    margin-bottom: .8rem;
-    font-size: clamp(2rem, 5vw, 3.4rem);
-    font-weight: 750;
+/* Actieve filter: zelfde rood als op de evenementenpagina */
+.nav-buttons .btn.btn-primary.active,
+.nav-buttons .btn.btn-primary.active:hover {
+    background: #f0250a !important;
+    color: white;
 }
 
-.volunteer-hero p {
-    max-width: 570px;
-    margin-bottom: 1.5rem;
-    color: rgba(255, 255, 255, .83);
+.volunteer-count {
+    flex-shrink: 0;
+    padding: .55rem 1.1rem;
+    border-radius: 999px;
+    background: #f3f4f1;
+    color: #0e3d56;
     font-size: 1.05rem;
+    font-weight: 700;
 }
 
-.volunteer-hero .btn-primary,
 .volunteer-action {
     border: 0;
     border-radius: 999px;
@@ -42,35 +36,9 @@
     font-weight: 700;
 }
 
-.volunteer-hero .btn-primary:hover,
 .volunteer-action:hover {
     background: #db482f;
     color: #fff;
-}
-
-.volunteer-section-heading {
-    display: flex;
-    align-items: end;
-    justify-content: space-between;
-    gap: 1rem;
-    margin: 2.2rem 0 1.1rem;
-}
-
-.volunteer-section-heading h2 {
-    margin: 0;
-    color: #18364b;
-    font-size: clamp(1.6rem, 4vw, 2.2rem);
-    font-weight: 750;
-}
-
-.volunteer-count {
-    flex-shrink: 0;
-    padding: .4rem .8rem;
-    border-radius: 999px;
-    background: #edf3f2;
-    color: #30575a;
-    font-size: .9rem;
-    font-weight: 700;
 }
 
 .volunteer-activity-list {
@@ -209,10 +177,5 @@
 
     .volunteer-action {
         width: 100%;
-    }
-
-    .volunteer-section-heading {
-        align-items: start;
-        flex-direction: column;
     }
 }

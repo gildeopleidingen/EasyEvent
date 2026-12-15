@@ -8,7 +8,8 @@ use RuntimeException;
 
 class VolunteerModel
 {
-    public function getOpenActivities(): array
+    /** @param int|null $gebruikerId Id van de ingelogde gebruiker (komt uit de controller), of null. */
+    public function getOpenActivities(?int $gebruikerId = null): array
     {
         $db = Conn::getPDO();
 
@@ -35,7 +36,10 @@ class VolunteerModel
                 ) AS location,
 
                 COUNT(DISTINCT p.gebruiker_id)
-                    AS registered_volunteers
+                    AS registered_volunteers,
+
+                COALESCE(MAX(p.gebruiker_id = :uid), 0)
+                    AS is_registered
 
             FROM activiteit_event_tijd aet
 
@@ -71,7 +75,7 @@ class VolunteerModel
         ";
 
         $stmt = $db->prepare($sql);
-        $stmt->execute();
+        $stmt->execute([':uid' => (int) $gebruikerId]);
 
         return $stmt->fetchAll(PDO::FETCH_ASSOC);
     }
