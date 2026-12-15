@@ -24,6 +24,26 @@ class ProfielController extends Controller
         return $this->render('profiel', ['gebruiker' => $gebruiker]);
     }
 
+    public function kinderenOverzicht()
+    {
+        if (!isset($_SESSION['gebruiker'])) {
+            return $this->render('login', ['error' => 'Je moet ingelogd zijn om je kinderen te bekijken.']);
+        }
+
+        $gebruiker = unserialize($_SESSION['gebruiker']);
+        $stmt = \App\Conn::getPDO()->prepare(
+            'SELECT voornaam, achternaam, geboortedatum
+             FROM kinderen
+             WHERE ouder_id = ?
+             ORDER BY achternaam, voornaam'
+        );
+        $stmt->execute([$gebruiker->getId()]);
+
+        return $this->render('kinderen-overzicht', [
+            'kinderen' => $stmt->fetchAll(\PDO::FETCH_ASSOC)
+        ]);
+    }
+
     public function updateTelefoon()
     {
         if (!isset($_SESSION['gebruiker']) || empty($_POST['newPhone'])) {

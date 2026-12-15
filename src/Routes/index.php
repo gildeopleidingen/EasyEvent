@@ -49,6 +49,8 @@ $router->post('/profiel', ProfielController::class, 'updateTelefoon', true);
 $router->post('/profiel/updateAdresGegevens', ProfielController::class, 'updateAdresGegevens', true);
 $router->post('/profiel/updateWachtwoord', ProfielController::class, 'updateWachtwoord', true);
 $router->post('/profiel/logout', LoginController::class, 'logout');
+$router->get('/kinderen-overzicht', ProfielController::class, 'kinderenOverzicht', true);
+$router->get('/kinderen-overzicht.php', ProfielController::class, 'kinderenOverzicht', true);
 $router->get('/beheer/event', EventsController::class, 'adminIndex', true);
 $router->get('/beheer/event/activiteiten', PlanningController::class, 'activiteitIndex', true);
 $router->get('/beheer/event/planning', PlanningController::class, 'index', true);

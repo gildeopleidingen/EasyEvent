@@ -86,7 +86,7 @@ use App\Conn;
                 </div>
                 <div class="mt-4 d-flex justify-content-between flex-wrap">
                     <a href="/events" class="btn btn-primary">Bekijk mijn Evenementen</a>
-                    <a href="/kinderen-overzicht.php" class="btn btn-primary">Bekijk uw kinderen</a>
+                    <a href="/kinderen-overzicht" class="btn btn-primary">Bekijk uw kinderen</a>
                 </div>
             </div>
         </div>
