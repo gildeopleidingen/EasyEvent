@@ -8,13 +8,9 @@ use RuntimeException;
 
 class VolunteerModel
 {
+    /** @param int|null $gebruikerId Id van de ingelogde gebruiker (komt uit de controller), of null. */
     public function getOpenActivities(?int $gebruikerId = null): array
     {
-        // Zonder expliciet id: gebruik de ingelogde gebruiker uit de sessie.
-        if ($gebruikerId === null && isset($_SESSION['GebruikersID'])) {
-            $gebruikerId = (int) $_SESSION['GebruikersID'];
-        }
-
         $db = Conn::getPDO();
 
         if (!$db instanceof PDO) {

@@ -76,19 +76,23 @@ class EventInfoController extends Controller
             $activeActivities
         );
 
-        if ($planning->validate()) {
-            PlanningsModel::removeOldPlannedModels($activeActivities);
-            PlanningsModel::sendPlanning($planning);
-
-            $this->redirect(
-                empty($planning->planningModels)
-                    ? '/vrijwilligers'
-                    : '/vrijwilligers?ingeschreven=1'
-            );
-            exit();
+        if (!$planning->validate()) {
+            $this->renderWithError($id, 'Controleer je tijden: ze moeten binnen de activiteit vallen en de eindtijd moet na de begintijd liggen.');
+            return;
         }
 
-        $this->renderWithError($id, 'Controleer je tijden: ze moeten binnen de activiteit vallen en de eindtijd moet na de begintijd liggen.');
+        // Oude inschrijvingen verwijderen en nieuwe opslaan gebeurt in één transactie.
+        if (!PlanningsModel::savePlanning($planning)) {
+            $this->renderWithError($id, 'Je inschrijving kon niet worden opgeslagen. Probeer het later opnieuw.');
+            return;
+        }
+
+        $this->redirect(
+            empty($planning->planningModels)
+                ? '/vrijwilligers'
+                : '/vrijwilligers?ingeschreven=1'
+        );
+        exit();
     }
 
     private function renderWithError(int $id, string $error): void

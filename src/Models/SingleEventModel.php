@@ -147,7 +147,7 @@ public static function getPlanningByEventIdAndUserId(int $id, int $gebruiker_id)
     $activities = [];
 
     while ($row = $stmt->fetch(PDO::FETCH_ASSOC)) {
-        $activity = new ActivityModel();
+        $activity = new ActivityModel($row['naam'], $row['begin_tijd'], $row['eind_tijd']);
         $activity->setActiviteitEventTijdId($row['aet_id']);
         $activity->setActiviteitId($row['Activiteit_ID']);
         $activity->setEventTijdId($row['et_id']);

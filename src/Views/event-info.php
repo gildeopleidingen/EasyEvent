@@ -52,7 +52,7 @@ $active_roles  = $active_roles  ?? [];
             <div class="position-absolute text-white top-50 end-0 translate-middle-y text-dark rounded-3 shadow p-4 me-4" style="width: 300px; background-color: rgba(254, 141, 38, 0.5);">
                 <h5 class="fw-bold">
                     <?php
-                    $eventTime = $event->getEventTime()[0] ?? [];
+                    $eventTime = $event->getEventTimes()[0] ?? [];
                     echo htmlspecialchars($eventTime['date'] ?? 'Datum onbekend');
                     ?>
                 </h5>
@@ -85,8 +85,8 @@ $active_roles  = $active_roles  ?? [];
                                     <label class="form-check-label" for="activity<?= htmlspecialchars($activity->getID()) ?>"><?= htmlspecialchars($activity->getName()) ?></label>
                                 </div>
                                 <?php
-                                    $minTijd = substr($activity->minTijd ?? $activity->getBeginTijd(), 0, 5);
-                                    $maxTijd = substr($activity->maxTijd ?? $activity->getEindTijd(), 0, 5);
+                                    $minTijd = substr($activity->getBeginTijd(), 0, 5);
+                                    $maxTijd = substr($activity->getEindTijd(), 0, 5);
                                 ?>
                                 <div class="d-flex align-items-center gap-2 mb-3 ms-4">
                                     <input type="time" class="form-control form-control-sm w-auto"

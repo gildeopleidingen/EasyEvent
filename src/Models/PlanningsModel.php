@@ -8,22 +8,26 @@ use PDO;
 class PlanningsModel extends DBModel
 {
     public int $gebruiker_id;
-    public int $rol_id;
     public array $planningModels = [];
     public array $defaultActivities = [];
     public array $oldActivities = [];
     public array $activities = [];
-    public int $verenigingId;
+    public ?int $verenigingId = null;
     public float $gewerkteUren;
 
     public bool $betaalt = false;
 
     public bool $isGoedGekeurd = false;
 
-    public function __construct(int $gebruiker_id, int $rol_id, array $plannedModels, int $verenigingId, array $defaultActivities, array $oldActivities)
+    /**
+     * @param array $plannedModels     De geposte activiteiten: [id => ['checked' => id, 'startTime' => .., 'endTime' => ..]]
+     * @param array $defaultActivities Alle activiteiten van het event (voor de controle van de tijden)
+     * @param array $oldActivities     De huidige inschrijvingen van de gebruiker (worden vervangen)
+     */
+    public function __construct(int $gebruiker_id, array $plannedModels, ?int $verenigingId, array $defaultActivities, array $oldActivities)
     {
         $this->gebruiker_id = $gebruiker_id;
-        $this->rol_id = $rol_id;
+        $this->verenigingId = $verenigingId;
         $this->defaultActivities = $defaultActivities;
         $this->oldActivities = $oldActivities;
 
@@ -31,13 +35,11 @@ class PlanningsModel extends DBModel
             if (isset($plannedModel['checked'])) {
                 $planned = new PlanningModel();
                 $planned->setActiviteitEventTijdId($plannedModel['checked']);
-                $planned->setBeginTijd($plannedModel['startTime']);
-                $planned->setEindTijd($plannedModel['endTime']);
+                $planned->setBeginTijd((string) ($plannedModel['startTime'] ?? ''));
+                $planned->setEindTijd((string) ($plannedModel['endTime'] ?? ''));
                 $this->planningModels[] = $planned;
             }
         }
-
-        $this->verenigingId = $verenigingId;
     }
 
     public function setActivities(array $activities)
@@ -45,50 +47,17 @@ class PlanningsModel extends DBModel
         $this->activities = $activities;
     }
 
-    public static function removeOldPlannedModels(array $oldActivities)
+    /** Zet een tijd als 09:00 of 09:00:00 om naar het databaseformaat H:i:s. */
+    private static function normaliseerTijd(string $tijd): string
     {
-        $idsToDelete = [];
-
-        foreach ($oldActivities as $activity) {
-            $idsToDelete[] = $activity->getPlannedID();
-        }
-
-        if (empty($idsToDelete)) {
-            return true;
-        }
-
-        $mysql = Conn::getInstance();
-        $db = $mysql->getPDO();
-
-        $placeholders = implode(',', array_fill(0, count($idsToDelete), '?'));
-        $sql = "DELETE FROM planning WHERE id IN ($placeholders)";
-
-        $stmt = $db->prepare($sql);
-
-        if ($stmt->execute($idsToDelete)) {
-            return "Successfully removed planning!";
-        }
-
-        return "removed from `planning` table failed!";
+        return date('H:i:s', strtotime($tijd));
     }
 
-    public function validate()
+    /**
+     * Controleert alleen of de gekozen tijden kloppen. Verandert niets in de database.
+     */
+    public function validate(): bool
     {
-        // Controleer eerst of de gekozen rol bij de gebruiker hoort.
-        $roles = RolModel::getRolesByUserId($this->gebruiker_id);
-        $hasRole = false;
-
-        foreach ($roles as $role) {
-            if ((int) $role->getID() === $this->rol_id) {
-                $hasRole = true;
-                break;
-            }
-        }
-
-        if (!$hasRole) {
-            return false;
-        }
-
         // Zet tijden om naar minuten. Dit voorkomt problemen door
         // verschillen in notatie zoals 09:00 en 09:00:00.
         $toMinutes = static function (?string $time): ?int {
@@ -153,46 +122,74 @@ class PlanningsModel extends DBModel
             }
         }
 
-        // Verwijder oude inschrijvingen pas nadat alle controles zijn geslaagd.
-        self::removeOldPlannedModels($this->oldActivities);
-
         return true;
     }
 
-    public static function sendPlanning(PlanningsModel $planning)
+    /**
+     * Vervangt de oude inschrijvingen van de gebruiker door de nieuwe, in één transactie:
+     * lukt het opslaan niet, dan blijven de oude inschrijvingen gewoon staan.
+     */
+    public static function savePlanning(PlanningsModel $planning): bool
     {
-        if (empty($planning->planningModels)) {
+        $db = Conn::getPDO();
+
+        try {
+            $db->beginTransaction();
+            self::removeOldPlannedModels($db, $planning->oldActivities);
+            self::insertPlanning($db, $planning);
+            $db->commit();
             return true;
+        } catch (\Throwable $e) {
+            if ($db->inTransaction()) {
+                $db->rollBack();
+            }
+            error_log('Inschrijving opslaan mislukt: ' . $e->getMessage());
+            return false;
+        }
+    }
+
+    private static function removeOldPlannedModels(PDO $db, array $oldActivities): void
+    {
+        $idsToDelete = [];
+
+        foreach ($oldActivities as $activity) {
+            if ($activity->getPlannedID() !== null) {
+                $idsToDelete[] = $activity->getPlannedID();
+            }
         }
 
-        $mysql = Conn::getInstance();
-        $pdo = $mysql->getPDO();
+        if (empty($idsToDelete)) {
+            return;
+        }
 
-        $sql = "INSERT INTO planning (gebruiker_id, activiteit_event_tijd_id, begin_tijd, eind_tijd, vereniging_id, rol_id) VALUES ";
+        $placeholders = implode(',', array_fill(0, count($idsToDelete), '?'));
+        $stmt = $db->prepare("DELETE FROM planning WHERE id IN ($placeholders)");
+        $stmt->execute($idsToDelete);
+    }
+
+    private static function insertPlanning(PDO $db, PlanningsModel $planning): void
+    {
+        if (empty($planning->planningModels)) {
+            return;
+        }
+
+        $sql = "INSERT INTO planning (gebruiker_id, activiteit_event_tijd_id, begin_tijd, eind_tijd, vereniging_id) VALUES ";
 
         $placeholders = [];
         $params = [];
 
         foreach ($planning->planningModels as $index => $planningModel) {
-            $placeholders[] = "(:gebruiker_id{$index}, :activiteit_event_tijd_id{$index}, :beginTijd{$index}, :eindTijd{$index}, :vereniging_ID{$index}, :rol_ID{$index})";
+            $placeholders[] = "(:gebruiker_id{$index}, :activiteit_event_tijd_id{$index}, :beginTijd{$index}, :eindTijd{$index}, :vereniging_ID{$index})";
 
             $params[":gebruiker_id{$index}"] = $planning->gebruiker_id;
             $params[":activiteit_event_tijd_id{$index}"] = $planningModel->activiteit_event_tijd_id;
-            $params[":beginTijd{$index}"] = $planningModel->beginTijd;
-            $params[":eindTijd{$index}"] = $planningModel->eindTijd;
+            $params[":beginTijd{$index}"] = self::normaliseerTijd($planningModel->beginTijd);
+            $params[":eindTijd{$index}"] = self::normaliseerTijd($planningModel->eindTijd);
             $params[":vereniging_ID{$index}"] = $planning->verenigingId;
-            $params[":rol_ID{$index}"] = $planning->rol_id;
         }
 
-        $sql .= implode(", ", $placeholders);
-
-        $stmt = $pdo->prepare($sql);
-
-        if ($stmt->execute($params)) {
-            return "Successfully added planning!";
-        }
-
-        return "Insertion into `planning` table failed!";
+        $stmt = $db->prepare($sql . implode(", ", $placeholders));
+        $stmt->execute($params);
     }
 
     public static function getPlanning($eventID)

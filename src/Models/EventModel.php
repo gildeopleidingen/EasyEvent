@@ -184,11 +184,6 @@ class EventModel
         return $this->eventTimes;
     }
 
-    public function getEventTime()
-    {
-        return $this->eventTimes;
-    }
-
     public function getEventBanner(): string
     {
         return $this->eventBanner;
