@@ -1,4 +1,8 @@
 <?php
+/** @var \App\Models\EventModel $event  (komt uit EventInfoController) */
+/** @var \App\Models\ActivityModel[] $activities */
+$error         = $error         ?? null;
+$success       = $success       ?? null;
 $gebruikerID   = $gebruikerID   ?? null;
 $activities    = $activities    ?? [];
 $organisations = $organisations ?? [];
@@ -21,7 +25,6 @@ $active_roles  = $active_roles  ?? [];
     <link rel="stylesheet" href="/css/style.css">
     <link rel="stylesheet" href="/css/event-info.css">
     <link rel="stylesheet" href="/css/nav.css">
-    <link rel="stylesheet" href="/css/event-info.css">
 
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
 </head>
