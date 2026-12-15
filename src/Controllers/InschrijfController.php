@@ -8,17 +8,20 @@ class InschrijfController extends Controller
 {
     public function inschrijven(): void
     {
-        if (!isset($_SESSION['gebruiker'], $_POST['event_id'], $_POST['event_tijd_ids'])) {
+        if (!isset($_SESSION['gebruiker'], $_POST['event_id'], $_POST['activiteiten'])) {
             $this->redirect('/events');
+            return;
         }
 
         $user = unserialize($_SESSION['gebruiker']);
         $gebruikerId = $user->getId();
         $eventId = (int)$_POST['event_id'];
-        $eventTijdIds = array_map('intval', $_POST['event_tijd_ids']);
 
         $model = new InschrijfModel();
-        $model->inschrijven($gebruikerId, $eventTijdIds);
+        $fout = $model->inschrijven($gebruikerId, $eventId, (array)$_POST['activiteiten']);
+        if ($fout !== null) {
+            $_SESSION['inschrijf_melding'] = $fout;
+        }
 
         $this->redirect('/events');
     }

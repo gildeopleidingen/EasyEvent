@@ -100,6 +100,69 @@ class ActivityModel extends DBModel
             }
         }
     }
+    /**
+     * Slaat de activiteiten van alle dagen van een event in één transactie op.
+     * $activiteiten: lijst van ['event_tijd_id', 'naam', 'begin_tijd', 'eind_tijd', 'aantal_personen'].
+     * Iedere activiteit wordt gekoppeld aan de dag (event_tijd) waarvoor hij is aangemaakt.
+     */
+    public static function sendActivitiesPerDag(array $activiteiten): bool
+    {
+        $db = Conn::getPDO();
+
+        $stmtActivity = $db->prepare("INSERT INTO activiteit (naam) VALUES (:naam)");
+        $stmtActivityTime = $db->prepare("
+            INSERT INTO `activiteit_event_tijd`
+                (activiteit_id, event_tijd_id, begin_tijd, eind_tijd, aantal_personen)
+            VALUES (:ActivityID, :EventTijdID, :BeginTijd, :EindTijd, :AantalPersonen)
+        ");
+
+        $db->beginTransaction();
+        try {
+            foreach ($activiteiten as $activiteit) {
+                if (!empty($activiteit['id'])) {
+                    $db->prepare("UPDATE activiteit_event_tijd SET begin_tijd = ?, eind_tijd = ?, aantal_personen = ? WHERE id = ?")
+                        ->execute([$activiteit['begin_tijd'], $activiteit['eind_tijd'], $activiteit['aantal_personen'], $activiteit['id']]);
+                    $db->prepare("UPDATE activiteit SET naam = ? WHERE id = (SELECT activiteit_id FROM activiteit_event_tijd WHERE id = ?)")
+                        ->execute([$activiteit['naam'], $activiteit['id']]);
+                    continue;
+                }
+                
+                $stmtActivity->execute([':naam' => $activiteit['naam']]);
+                $stmtActivityTime->execute([
+                    ':ActivityID' => (int)$db->lastInsertId(),
+                    ':EventTijdID' => $activiteit['event_tijd_id'],
+                    ':BeginTijd' => $activiteit['begin_tijd'],
+                    ':EindTijd' => $activiteit['eind_tijd'],
+                    ':AantalPersonen' => $activiteit['aantal_personen']
+                ]);
+            }
+            $db->commit();
+            return true;
+        } catch (\PDOException $e) {
+            $db->rollBack();
+            error_log('Activiteiten opslaan mislukt: ' . $e->getMessage());
+            return false;
+        }
+    }
+
+    public static function getActiviteitenPerDag($eventId) {
+        $db = Conn::getPDO();
+        $stmt = $db->prepare("SELECT aet.id, aet.event_tijd_id, a.naam, aet.begin_tijd, aet.eind_tijd, aet.aantal_personen
+                              FROM activiteit_event_tijd aet
+                              JOIN activiteit a ON a.id = aet.activiteit_id
+                              JOIN event_tijd et ON et.id = aet.event_tijd_id
+                              WHERE et.event_id = ?");
+        $stmt->execute([$eventId]);
+
+        $perDag = [];
+        foreach ($stmt->fetchAll(PDO::FETCH_ASSOC) as $rij) {
+            $rij['begin_tijd'] = substr($rij['begin_tijd'], 0, 5);
+            $rij['eind_tijd'] = substr($rij['eind_tijd'], 0, 5);
+            $perDag[$rij['event_tijd_id']][] = $rij;
+        }
+        return $perDag;
+    }
+
     public static function getActiviteitByID(int $activiteitId): array {
         $mysql = Conn::getInstance();
         $pdo = $mysql->getPDO();
@@ -129,13 +192,14 @@ class ActivityModel extends DBModel
         $sql = "SELECT a.naam           as activiteitNaam,
                        a.id             as activiteitID,
                        aet.begin_tijd   as activiteitBeginTijd,
-                       aet.eind_tijd    as activiteitEindTijd
+                       aet.eind_tijd    as activiteitEindTijd,
+                       et.datum         as activiteitDatum
                 FROM `activiteit_event_tijd` aet
                 JOIN `event_tijd` et on et.id = aet.event_tijd_id
                 JOIN activiteit a on a.id = aet.activiteit_id
                 JOIN `event` e on e.id = et.event_id
                 WHERE e.id = :eventid
-                ORDER by a.naam
+                ORDER by et.datum, aet.begin_tijd
                 ";
 
         $stmt = $pdo->prepare($sql);

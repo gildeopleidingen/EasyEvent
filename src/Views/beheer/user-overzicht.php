@@ -19,6 +19,7 @@ error_reporting(E_ALL);
     <link rel="stylesheet" href="/css/bootstrap.min.css">
     <link rel="stylesheet" href="/css/style.css">
     <link rel="stylesheet" href="/css/nav.css">
+    <link rel="stylesheet" href="/css/event-aanmaken.css?v=<?= filemtime(__DIR__ . '/../../../css/event-aanmaken.css') ?>">
  
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
 </head>
@@ -41,7 +42,8 @@ error_reporting(E_ALL);
                 
                     $allUsers = $user->getAllUsers();
                 ?>
-                <table class="table">
+                <div class="table-responsive event-tabel">
+                <table class="table mb-0">
                     <thead>
                     <tr>
                         <th scope="col">Voornaam</th>
@@ -82,13 +84,14 @@ error_reporting(E_ALL);
                     <?php endforeach; ?>
                     </tbody>
                 </table>
+                </div>
             
             </form>
         </div>
     </div>
 
     <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js" integrity="sha512-7eHRwcbYkK4d9g/6tD/mhkf++eoTHwpNM9woBxtPUBWm67zeAfFC+HrdoE2GanKeocly/VxeLvIqwvCdk7qScg==" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
-    <script src="/js/bootstrap.bundle.min.js"></script>
+    <script src="/js/bootstrap.bundle.js"></script>
     <script src="/js/form-validatie.js"></script>
     <script src="/js/image-preview.js"></script>
     <script src="/js/animaties.js"></script>

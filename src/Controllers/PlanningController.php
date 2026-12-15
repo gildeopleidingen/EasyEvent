@@ -45,8 +45,15 @@ class PlanningController extends Controller
         $eventid = $_GET['eventID'];
         $activiteiten = ActivityModel::getActiviteitenByEventId($eventid);
 
+        // Planning per activiteit, voor de uitklap-rij in het overzicht.
+        $planningen = [];
+        foreach ($activiteiten as $activiteit) {
+            $planningen[$activiteit['activiteitID']] = PlanningsModel::getPlanning($activiteit['activiteitID']);
+        }
+
         $this->render('/beheer/activiteiten-overzicht', [
             'activiteiten' => $activiteiten,
+            'planningen' => $planningen,
             'eventid' => $eventid
         ]);
     }

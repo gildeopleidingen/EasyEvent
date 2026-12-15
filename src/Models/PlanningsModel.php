@@ -237,18 +237,12 @@ class PlanningsModel extends DBModel
         while ($row = $stmt->fetch(PDO::FETCH_ASSOC)) {
             $event = new EventModel();
             $event->setEventName($row['eventNaam']);
-
-            $event->addEventTime([
-                'date' => $row['eventDatum'],
-                'BeginTijd' => $row['eventBeginTijd'],
-                'EindTijd' => $row['eventEindTijd']
-            ]);
-
-            $activity = new ActivityModel(
-                $row['activiteitNaam'],
-                $row['activiteitBeginTijd'],
-                $row['activiteitEindTijd']
-            );
+            $event->addEventTimeSlot($row['eventDatum'], $row['eventBeginTijd'], $row['eventEindTijd']);
+            
+            $activity = new ActivityModel($row['activiteitNaam'], $row['activiteitBeginTijd'], $row['activiteitEindTijd']);
+            $activity->setNaam($row['activiteitNaam']);
+            $activity->setBeginTijd($row['activiteitBeginTijd']);
+            $activity->setEindTijd($row['activiteitEindTijd']);
 
             $user = new UserModel([]);
             $user->setVoornaam($row['voornaam']);

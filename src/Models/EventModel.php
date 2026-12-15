@@ -142,6 +142,11 @@ class EventModel
         }
     }
 
+    /** Voegt één dag (datum + begin- en eindtijd) toe aan dit event. */
+    public function addEventTimeSlot(string $date, ?string $start, ?string $end): void {
+        $this->eventTimes[] = ['date' => $date, 'startTime' => $start, 'endTime' => $end];
+    }
+
     // Getters
 
     public function getEventID()
@@ -194,8 +199,20 @@ class EventModel
         $this->eventBanner = $eventBanner;
     }
 
-    public function getHoofdEventID()
-    {
+    /** Unieke datums (YYYY-MM-DD) van alle dagen van dit event, oplopend. */
+    public function getEventDates(): array {
+        $datums = [];
+        foreach ($this->eventTimes as $tijd) {
+            $datum = substr((string)($tijd['date'] ?? ''), 0, 10);
+            if ($datum !== '') {
+                $datums[$datum] = true;
+            }
+        }
+        $datums = array_keys($datums);
+        sort($datums);
+        return $datums;
+    }
+    public function getHoofdEventID(){
         return $this->hoofdEventID;
     }
 
